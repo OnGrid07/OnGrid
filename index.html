@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  OnGrid (formerly Local Intel), version 2.92
+  OnGrid (formerly Local Intel), version 2.93
   MAINTAINERS: with every change, bump APP_VERSION in the script and update the About window
   (#about: the instructions and the version history) so it describes the page as it now is.
 -->
@@ -374,6 +374,10 @@ html.wco #boxHost { top: calc(env(titlebar-area-height, 32px) + 8px); }
 .lootlist table { width: 100%; border-collapse: collapse; }
 .lootlist td { padding: 2px 6px; border-bottom: 1px solid var(--line); }
 .lootlist td.n { text-align: right; white-space: nowrap; font-family: var(--mono); }
+.lootlist td.err { color: var(--warm); }
+.lootlist tr:has(+ .esssub) td { border-bottom: 0; padding-bottom: 0; }
+.lootlist .esssub td { font: 11px var(--mono); color: var(--muted); padding-top: 0; }
+.lootlist .esssub td.err { color: var(--warm); }
 .lootlist details summary { cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--line); }
 .lootlist details summary > span { flex: 1; }
 .lootlist details summary > b { font: 600 12px var(--mono); }
@@ -715,6 +719,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
       <div class="lootsum" id="lootSum"></div>
       <div class="lootctl"><button type="button" id="lootGo">Start</button><button type="button" id="lootReset">New session</button><span class="note" id="lootState"></span></div>
       <div class="lootctl"><button type="button" id="lootDir">Connect game logs folder</button><span class="note" id="lootDirNote"></span></div>
+      <div class="lootctl"><button type="button" id="lootEssNow" title="Read your logged-in characters' wallets for ESS payouts now (CCP updates wallets up to an hour late)">Check wallets now</button><span class="note" id="lootEssNote"></span></div>
       <div class="lootctl"><label for="lootTax">Tax on bounties</label><input id="lootTax" type="number" min="0" max="100" step="0.1" placeholder="auto" aria-label="Tax on bounties, percent"><span class="note">% (empty: each pilot's corp tax)</span></div>
       <div class="scanhead"><label class="lbl" for="lootIn">Loot</label></div>
       <textarea id="lootIn" rows="3" placeholder="Select items in your cargo or a wreck, press Ctrl+C, then paste here (Ctrl+V)" spellcheck="false"></textarea>
@@ -938,7 +943,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 <dialog class="about" id="about" aria-labelledby="aboutTitle">
   <div class="abouthead">
     <h2 id="aboutTitle">OnGrid</h2>
-    <span class="ver" id="aboutVer">Version 2.92</span>
+    <span class="ver" id="aboutVer">Version 2.93</span>
     <button type="button" id="aboutClose">Close</button>
   </div>
   <div class="aboutbody">
@@ -1010,7 +1015,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
           <li><b>Pings</b>: broadcasts from your ping bot show under 📣 Pings, newest first, with an alert (a sonar ping sound, a Windows pop-up and the banner over the game, following your alert settings; <b>▶ Ping sound</b> under Account plays the sound). A message counts as a ping when it's a server broadcast, comes from one of the <b>Ping senders</b> (directorbot, pingbot and similar names to start with; add your alliance's bot if it has another name), says "This was a broadcast from", or is said in one of your <b>Ping rooms</b>. Pings are kept on your PC; pings you missed while offline show without an alert. <b>Clear</b> empties the list. Pings never go to the phone relay.</li>
           <li><b>Chat</b>: rooms under <b>Rooms to join</b> are joined when you connect (a short name like <code>fleet</code> means fleet@conference.yourserver). Join another with the box under Rooms: it's added to Rooms to join, so it's joined again every time you connect, and <b>Leave</b> takes it off the list. Start a chat with someone under Chats (your Jabber contacts are suggested). Each room always shows its <b>MOTD</b> (the room's topic) at the top, with who set it; the last one is remembered, so it shows even before you connect. Enter sends, Shift+Enter starts a new line. With <b>Alert me for direct messages…</b> on, a direct message or your name said in a room gives a quieter alert, unless you're reading that conversation. Chat isn't saved: it starts fresh (with the room's recent messages) each time OnGrid starts.</li>
         </ul></li>
-      <li><b>Loot tracker</b> (app 1.7 and later): the crate symbol on the ring. Press <b>Connect game logs folder</b> once and pick <code>Documents\EVE\logs\Gamelogs</code> (next to the Chatlogs folder); the app opens it by itself after that. Every bounty is counted the moment you kill the rat, without waiting for the 20-minute payout, for all your characters logged in at once. A session starts by itself with your first bounty or loot paste (or press <b>Start</b>); <b>Pause</b> stops the clock and the counting, <b>Resume</b> carries on, and <b>New session</b> clears it. For loot, select the items in your cargo hold or a wreck, press Ctrl+C, then paste them into the Loot box: they're priced at EVE's estimated value (the same as the game's Est. price) and added up; click a paste to see its items, or × to remove it. Bounties are shown after each pilot's corp tax, looked up by itself; type a number in <b>Tax on bounties</b> to use your own percentage instead. <b>ESS payouts</b> (your share of the ESS bank, paid into your wallet) are added too: they aren't in the game logs, so OnGrid reads them from the wallet of each character you're logged in with under <b>EVE login</b> (press <b>Allow new features</b> there once so it may read the wallet). CCP updates the wallet about once an hour, so they can show up to an hour late; a payout counts for the session it arrives in. <b>ISK per hour</b> is bounties after tax plus ESS payouts plus loot, divided by the time the session has run (pauses left out). The <b>loot HUD</b> over the game shows total ISK, ISK per hour, bounties and loot while a session runs; turn it on or off in <b>Overlays over the game</b> (the ⋮ in the Loot tracker window) or the tray menu. <b>Past sessions</b>: pressing <b>New session</b> keeps the finished session in the history. Pick two dates (or press <b>7 days</b> or <b>30 days</b>) to add up every session between them: total ISK, time, ISK per hour, and bounties, ESS and loot. Each day is listed with its total; click a day to see its sessions, and × deletes one. The history is in your backups.</li>
+      <li><b>Loot tracker</b> (app 1.7 and later): the crate symbol on the ring. Press <b>Connect game logs folder</b> once and pick <code>Documents\EVE\logs\Gamelogs</code> (next to the Chatlogs folder); the app opens it by itself after that. Every bounty is counted the moment you kill the rat, without waiting for the 20-minute payout, for all your characters logged in at once. A session starts by itself with your first bounty or loot paste (or press <b>Start</b>); <b>Pause</b> stops the clock and the counting, <b>Resume</b> carries on, and <b>New session</b> clears it. For loot, select the items in your cargo hold or a wreck, press Ctrl+C, then paste them into the Loot box: they're priced at EVE's estimated value (the same as the game's Est. price) and added up; click a paste to see its items, or × to remove it. Bounties are shown after each pilot's corp tax, looked up by itself; type a number in <b>Tax on bounties</b> to use your own percentage instead. <b>ESS payouts</b> (your share of the ESS bank, paid into your wallet) are added too: they aren't in the game logs, so OnGrid reads them from the wallet of each character you're logged in with under <b>EVE login</b> (press <b>Allow new features</b> there once so it may read the wallet). With several alts ratting, log each of them in under EVE login (and press Allow new features once): every logged-in character's wallet is read, and each pilot in the list shows its ESS, when its wallet was last read, or why it can't be read (not logged in, permission missing, or its login needs renewing). CCP updates each wallet on its own clock, up to an hour late, so one alt's payout can show up well after another's; <b>Check wallets now</b> reads them straight away. A payout counts for the session it arrives in, and a payout that arrives up to 3 hours after a session ended (before the next one started) still counts for that session in Past sessions. <b>ISK per hour</b> is bounties after tax plus ESS payouts plus loot, divided by the time the session has run (pauses left out). The <b>loot HUD</b> over the game shows total ISK, ISK per hour, bounties and loot while a session runs; turn it on or off in <b>Overlays over the game</b> (the ⋮ in the Loot tracker window) or the tray menu. <b>Past sessions</b>: pressing <b>New session</b> keeps the finished session in the history. Pick two dates (or press <b>7 days</b> or <b>30 days</b>) to add up every session between them: total ISK, time, ISK per hour, and bounties, ESS and loot. Each day is listed with its total; click a day to see its sessions, and × deletes one. The history is in your backups.</li>
       <li>It keeps running in the system tray, and alerts and Windows notifications keep working while it's minimized or behind the game. Closing the window hides it to the tray; quit from the tray icon.</li>
       <li>Right-click the tray icon for <b>Always on top</b>, <b>Keep running when closed</b> and <b>Start with Windows</b>.</li>
       <li>It remembers your chat logs folder, so there's no permission prompt each time.</li>
@@ -1146,6 +1151,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 
     <h3>Version history</h3>
     <ul class="hist">
+      <li><b>2.93</b> Loot tracker: ESS payouts from every alt on grid. Each pilot shows its ESS, when its wallet was last read, or why it can't be read (not logged in to OnGrid, permission missing, or the login needs renewing). Payouts that arrive up to 3 hours after a session ended still count for that session, and <b>Check wallets now</b> reads the wallets straight away.</li>
       <li><b>2.92</b> More room and easier reading: intel reports, pilots in the Hostile tracker and other lists no longer stretch to fill a tall box (no more big gaps between rows); the app's box windows leave out the heading that repeated the window's title; the Gate map window's colour key is behind a <b>Key</b> button; notes and grey labels are a little larger and lighter; and the Route planner's "Use jump bridges" box sits next to its label.</li>
       <li><b>2.91</b> Safer ratting. The intel HUD (Windows app 1.8.5) shows which gate the nearest hostile would come in by and the soonest they could arrive. An alert when someone who isn't blue talks in Local where one of your characters is. An alert when a new Thera or Turnur connection opens within your alert range.</li>
       <li><b>2.90</b> Fixed the HUD (and alerts) following the wrong character. A setting changed in one OnGrid window, such as <b>Main character</b>, now applies in every window straight away; before, the hidden window that drives the HUD and alerts kept the old setting until OnGrid restarted. With Main character on Automatic, characters logged in to OnGrid now come first: an alt that's only in your chat logs counts as you only when none of your logged-in characters is anywhere.</li>
@@ -2573,7 +2579,7 @@ function lootCalc(now = Date.now()) {
   // ESS payouts (from the wallet, already after tax) paid while the session ran
   const essList = lootRead("lootEss", []).filter(x => x.t >= start && x.t <= (L.end || now)), ess = essList.reduce((a, x) => a + x.amt, 0);
   const total = bounty + ess + loot;
-  return { running: !L.end, paused: !!L.end, start, end: L.end || now, ms, bounty, gross, ess, essN: essList.length, loot, total, perHour: ms >= 60e3 ? total / (ms / 36e5) : 0, pilots, L, rates, custom };
+  return { running: !L.end, paused: !!L.end, start, end: L.end || now, ms, bounty, gross, ess, essN: essList.length, essList, loot, total, perHour: ms >= 60e3 ? total / (ms / 36e5) : 0, pilots, L, rates, custom };
 }
 function lootSummary() { const c = lootCalc(); return c.start == null ? null : { total: c.total, perHour: c.perHour, bounty: c.bounty, ess: c.ess, loot: c.loot, ms: c.ms, paused: c.paused }; }
 const iskFull = v => Math.round(v || 0).toLocaleString("en-US");
@@ -2597,7 +2603,11 @@ function renderLoot() {
     : gl.other ? `Your other OnGrid window is reading the game logs.${last ? " Last bounty " + Math.max(0, Math.round((Date.now() - last) / 60e3)) + " min ago." : ""}` : "Pick Documents\\EVE\\logs\\Gamelogs so bounties are counted as you kill rats.";
   $("#lootList").innerHTML = L.pastes.map((x, i) => `<details><summary><span>${new Date(x.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · ${x.items.length} item type${x.items.length === 1 ? "" : "s"}${x.miss?.length ? ` · <span class="err">${x.miss.length} not recognised</span>` : ""}</span><b>${iskFull(x.total)} ISK</b><button type="button" class="x" data-del="${i}" title="Remove this loot" aria-label="Remove this loot">×</button></summary>
       <table>${x.items.map(([n, q, p]) => `<tr><td>${esc(n)}</td><td class="n">${iskFull(q)}</td><td class="n">${p ? isk(p * q) : "–"}</td></tr>`).join("")}${(x.miss || []).map(n => `<tr><td class="err">${esc(n)}</td><td class="n" colspan="2">not recognised</td></tr>`).join("")}</table></details>`).reverse().join("");
-  $("#lootPilots").innerHTML = c.pilots.length ? `<table>${c.pilots.map(p => `<tr><td>${esc(p.who)}</td><td class="n">${p.n} bount${p.n === 1 ? "y" : "ies"}</td><td class="n">${c.custom ? "" : p.rate == null ? "tax: checking…" : "corp tax " + (Math.round(p.rate * 1000) / 10) + "%"}</td><td class="n">${iskFull(p.net)} ISK</td></tr>`).join("")}</table>` : "";
+  // every pilot ratting this session (from the game logs), plus any logged-in character that got an ESS payout, with
+  // whether OnGrid can read their ESS payouts
+  const essOnly = [...new Set((c.essList || []).map(x => x.who))].filter(n => !c.pilots.some(p => p.who.toLowerCase() === n.toLowerCase()));
+  const essCell = name => { const e = essOf(name, c); return `</tr><tr class="esssub"><td colspan="4" class="${e.warn ? "err" : ""}">${esc(e.text)}</td>`; };
+  $("#lootPilots").innerHTML = c.pilots.length || essOnly.length ? `<table>${c.pilots.map(p => `<tr><td>${esc(p.who)}</td><td class="n">${p.n} bount${p.n === 1 ? "y" : "ies"}</td><td class="n">${c.custom ? "" : p.rate == null ? "tax: checking…" : "corp tax " + (Math.round(p.rate * 1000) / 10) + "%"}</td><td class="n">${iskFull(p.net)} ISK</td>${essCell(p.who)}</tr>`).join("")}${essOnly.map(n => `<tr><td>${esc(n)}</td><td class="n">–</td><td class="n"></td><td class="n"></td>${essCell(n)}</tr>`).join("")}</table>` : "";
   lootRates(c.pilots.map(p => p.who));
 }
 // each pilot's corp tax, from public ESI (kept for a day)
@@ -2616,6 +2626,16 @@ async function lootRates(names) {
 
 // ESS payouts: the ESS pays your share of its bank into your wallet ("ESS escrow transfer"). These aren't in the game
 // logs, so they're read from each logged-in character's wallet journal (CCP updates it about once an hour).
+// for each pilot: can OnGrid read their ESS payouts, and what they got this session
+function essOf(name, c) {
+  let ch = null; try { ch = chars.find(x => x.name.toLowerCase() === name.toLowerCase()); } catch {}
+  if (!ch) return { text: "ESS: not logged in to OnGrid", warn: true };
+  if (!hasScope(ch, "esi-wallet.read_character_wallet.v1")) return { text: "ESS: press Allow new features in EVE login", warn: true };
+  const m = lootRead("lootEssMeta", {})[name.toLowerCase()];
+  if (m?.err) return { text: "ESS: " + m.err, warn: true };
+  const got = (c.essList || []).filter(x => x.who.toLowerCase() === name.toLowerCase()).reduce((a, x) => a + x.amt, 0);
+  return { text: `ESS ${got ? isk(got) : "–"}${m?.at ? " · wallet read " + new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : " · reading…"}`, got };
+}
 function essNote(c) {
   let ch = []; try { ch = chars; } catch {}
   if (!ch.length) return "log in with EVE to count them";
@@ -2623,15 +2643,17 @@ function essNote(c) {
   return c.essN ? `${c.essN} payout${c.essN === 1 ? "" : "s"} from your wallet` : "from your wallet (hourly)";
 }
 async function lootEssFetch() {
-  const who = chars.filter(c => hasScope(c, "esi-wallet.read_character_wallet.v1")); if (!who.length) return;
+  const who = chars.filter(c => hasScope(c, "esi-wallet.read_character_wallet.v1")); if (!who.length) { renderLoot(); return; }
   const cut = Date.now() - 400 * 864e5, have = new Map(lootRead("lootEss", []).filter(x => x.t >= cut).map(x => [x.id, x]));
+  const meta = lootRead("lootEssMeta", {});
   for (const c of who) {
     try {
       const list = await getJSON(`${ESI}/characters/${c.id}/wallet/journal/?${DS}&page=1`, { headers: { Authorization: "Bearer " + await accessFor(c) } }, 2);
       for (const j of list) if (j.ref_type === "ess_escrow_transfer" && j.amount > 0) have.set(j.id, { id: j.id, t: Date.parse(j.date), who: c.name, amt: j.amount });
-    } catch {}
+      meta[c.name.toLowerCase()] = { at: Date.now() };
+    } catch (e) { meta[c.name.toLowerCase()] = { at: Date.now(), err: /40[13]|token|refresh|login/i.test(e.message) ? "its EVE login needs renewing (log in again)" : "couldn't read its wallet" }; }
   }
-  ls.set("lootEss", JSON.stringify([...have.values()].sort((a, b) => a.t - b.t))); renderLoot();
+  ls.set("lootEss", JSON.stringify([...have.values()].sort((a, b) => a.t - b.t))); ls.set("lootEssMeta", JSON.stringify(meta)); renderLoot();
 }
 // one window checks the wallets, every 15 minutes
 setTimeout(() => { const run = () => new Promise(() => { lootEssFetch().catch(() => {}); setInterval(() => lootEssFetch().catch(() => {}), 15 * 60e3); });
@@ -2649,6 +2671,12 @@ function renderLootHistory(c) {
   if (!from.value) from.value = dayKey(Date.now() - 6 * 864e5);
   if (!to.value) to.value = dayKey(Date.now());
   const H = lootRead("lootHistory", []).map((x, i) => ({ ...x, i }));
+  // the ESS pays out on its own schedule and CCP shows wallets up to an hour late, so a finished session also counts the
+  // payouts that arrive up to 3 hours after it ended (until the next session started)
+  const E = lootRead("lootEss", []), order = H.slice().sort((a, b) => a.start - b.start), curStart = c?.start ?? lootGet().resetAt;
+  order.forEach((x, k) => { const until = Math.min(x.end + 3 * 36e5, order[k + 1]?.start ?? curStart ?? Infinity, Date.now());
+    const live = E.filter(e => e.t >= x.start && e.t < until).reduce((a, e) => a + e.amt, 0);
+    if (live > (x.ess || 0)) { x.total = (x.total || 0) - (x.ess || 0) + live; x.ess = live; } });
   if (c?.start != null) H.push({ start: c.start, end: c.end, ms: c.ms, bounty: c.bounty, ess: c.ess, loot: c.loot, total: c.total, live: true });
   const sel = H.filter(x => { const k = dayKey(x.start); return k >= from.value && k <= to.value; });
   const sum = (arr, k) => arr.reduce((a, x) => a + (x[k] || 0), 0), hm = ms => `${Math.floor(ms / 36e5)}h ${String(Math.floor(ms / 60e3) % 60).padStart(2, "0")}m`;
@@ -2660,6 +2688,11 @@ function renderLootHistory(c) {
       <table>${arr.sort((a, b) => a.start - b.start).map(x => `<tr><td>${new Date(x.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}–${x.live ? "now" : new Date(x.end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}<br><span class="note">bounties ${isk(x.bounty)} · ESS ${isk(x.ess)} · loot ${isk(x.loot)}</span></td><td class="n">${iskFull(x.total)}</td><td class="n">${x.live ? "now" : `<button type="button" class="x" data-hdel="${x.i}" title="Delete this session" aria-label="Delete this session">×</button>`}</td></tr>`).join("")}</table></details>`; }).join("");
 }
 for (const id of ["lootFrom", "lootTo"]) $("#" + id).addEventListener("change", () => renderLoot());
+$("#lootEssNow").addEventListener("click", async () => {
+  const b = $("#lootEssNow"), n = $("#lootEssNote"); b.disabled = true; n.textContent = "Reading wallets…";
+  try { await lootEssFetch(); n.textContent = "Wallets read " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ". CCP can take up to an hour to show a new payout."; }
+  catch { n.textContent = "Couldn't read the wallets."; } b.disabled = false;
+});
 $("#lootWeek").addEventListener("click", () => { $("#lootFrom").value = dayKey(Date.now() - 6 * 864e5); $("#lootTo").value = dayKey(Date.now()); renderLoot(); });
 $("#lootMonth").addEventListener("click", () => { $("#lootFrom").value = dayKey(Date.now() - 29 * 864e5); $("#lootTo").value = dayKey(Date.now()); renderLoot(); });
 $("#lootHistBody").addEventListener("click", e => { const b = e.target.closest("[data-hdel]"); if (!b) return; e.preventDefault(); if (!confirm("Delete this session from the history?")) return;
@@ -2716,7 +2749,7 @@ $("#lootReset").addEventListener("click", () => {
   lootPut({ resetAt: Date.now(), start: null, end: null, pauses: [], pastes: [], tax: lootGet().tax ?? "" });
 });
 $("#lootTax").addEventListener("change", e => { const L = lootGet(), v = e.target.value.trim(); L.tax = v === "" ? "" : String(Math.min(100, Math.max(0, +v || 0))); lootPut(L); });
-addEventListener("storage", e => { if (["loot", "lootBounty", "lootTax", "lootEss", "lootHistory"].includes(e.key)) renderLoot(); });
+addEventListener("storage", e => { if (["loot", "lootBounty", "lootTax", "lootEss", "lootEssMeta", "lootHistory"].includes(e.key)) renderLoot(); });
 setInterval(renderLoot, 10e3);
 
 // reading the game logs
@@ -3465,7 +3498,7 @@ function killStruct(k) { const g = groupInfo[typeGroup[k.ship]]; return g && [65
 $("#sovLegend").hidden = !cfg.showSov;
 
 /* ---------- watched systems (anywhere, on or off the map) ---------- */
-const APP_VERSION = "2.92";
+const APP_VERSION = "2.93";
 // a window left open (an app box window, a pinned tab) would keep running an old copy of the page after an update:
 // every 10 minutes, look at the live page's version; if it's newer, reload while the window isn't being looked at,
 // or show a small bar with a Reload button
