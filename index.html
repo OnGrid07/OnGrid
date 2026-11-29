@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  OnGrid (formerly Local Intel), version 2.93
+  OnGrid (formerly Local Intel), version 2.94
   MAINTAINERS: with every change, bump APP_VERSION in the script and update the About window
   (#about: the instructions and the version history) so it describes the page as it now is.
 -->
@@ -943,7 +943,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 <dialog class="about" id="about" aria-labelledby="aboutTitle">
   <div class="abouthead">
     <h2 id="aboutTitle">OnGrid</h2>
-    <span class="ver" id="aboutVer">Version 2.93</span>
+    <span class="ver" id="aboutVer">Version 2.94</span>
     <button type="button" id="aboutClose">Close</button>
   </div>
   <div class="aboutbody">
@@ -1151,6 +1151,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 
     <h3>Version history</h3>
     <ul class="hist">
+      <li><b>2.94</b> Loot tracker: fixed ESS payouts from several alts counting as one. When the ESS paid two of your characters at once, the second payout replaced the first. Each pilot's line also shows its last ESS payout, so you can see what was found.</li>
       <li><b>2.93</b> Loot tracker: ESS payouts from every alt on grid. Each pilot shows its ESS, when its wallet was last read, or why it can't be read (not logged in to OnGrid, permission missing, or the login needs renewing). Payouts that arrive up to 3 hours after a session ended still count for that session, and <b>Check wallets now</b> reads the wallets straight away.</li>
       <li><b>2.92</b> More room and easier reading: intel reports, pilots in the Hostile tracker and other lists no longer stretch to fill a tall box (no more big gaps between rows); the app's box windows leave out the heading that repeated the window's title; the Gate map window's colour key is behind a <b>Key</b> button; notes and grey labels are a little larger and lighter; and the Route planner's "Use jump bridges" box sits next to its label.</li>
       <li><b>2.91</b> Safer ratting. The intel HUD (Windows app 1.8.5) shows which gate the nearest hostile would come in by and the soonest they could arrive. An alert when someone who isn't blue talks in Local where one of your characters is. An alert when a new Thera or Turnur connection opens within your alert range.</li>
@@ -2634,7 +2635,9 @@ function essOf(name, c) {
   const m = lootRead("lootEssMeta", {})[name.toLowerCase()];
   if (m?.err) return { text: "ESS: " + m.err, warn: true };
   const got = (c.essList || []).filter(x => x.who.toLowerCase() === name.toLowerCase()).reduce((a, x) => a + x.amt, 0);
-  return { text: `ESS ${got ? isk(got) : "–"}${m?.at ? " · wallet read " + new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : " · reading…"}`, got };
+  const hm = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const last = lootRead("lootEss", []).filter(x => x.who.toLowerCase() === name.toLowerCase()).pop(); // its newest payout, in or out of this session
+  return { text: `ESS this session ${got ? isk(got) : "–"} · last payout ${last ? isk(last.amt) + " " + (Date.now() - last.t < 864e5 ? hm(last.t) : new Date(last.t).toLocaleDateString()) : "none found"}${m?.at ? " · wallet read " + hm(m.at) : " · reading…"}`, got };
 }
 function essNote(c) {
   let ch = []; try { ch = chars; } catch {}
@@ -2644,12 +2647,15 @@ function essNote(c) {
 }
 async function lootEssFetch() {
   const who = chars.filter(c => hasScope(c, "esi-wallet.read_character_wallet.v1")); if (!who.length) { renderLoot(); return; }
-  const cut = Date.now() - 400 * 864e5, have = new Map(lootRead("lootEss", []).filter(x => x.t >= cut).map(x => [x.id, x]));
+  // kept per character and journal entry: when the ESS pays several of your characters at once, EVE can give each of
+  // their payouts the same reference number, so the number alone would keep only one of them
+  const essKey = x => `${String(x.who || "").toLowerCase()}:${x.id}`;
+  const cut = Date.now() - 400 * 864e5, have = new Map(lootRead("lootEss", []).filter(x => x.t >= cut).map(x => [essKey(x), x]));
   const meta = lootRead("lootEssMeta", {});
   for (const c of who) {
     try {
       const list = await getJSON(`${ESI}/characters/${c.id}/wallet/journal/?${DS}&page=1`, { headers: { Authorization: "Bearer " + await accessFor(c) } }, 2);
-      for (const j of list) if (j.ref_type === "ess_escrow_transfer" && j.amount > 0) have.set(j.id, { id: j.id, t: Date.parse(j.date), who: c.name, amt: j.amount });
+      for (const j of list) if (j.ref_type === "ess_escrow_transfer" && j.amount > 0) { const x = { id: j.id, t: Date.parse(j.date), who: c.name, amt: j.amount }; have.set(essKey(x), x); }
       meta[c.name.toLowerCase()] = { at: Date.now() };
     } catch (e) { meta[c.name.toLowerCase()] = { at: Date.now(), err: /40[13]|token|refresh|login/i.test(e.message) ? "its EVE login needs renewing (log in again)" : "couldn't read its wallet" }; }
   }
@@ -3498,7 +3504,7 @@ function killStruct(k) { const g = groupInfo[typeGroup[k.ship]]; return g && [65
 $("#sovLegend").hidden = !cfg.showSov;
 
 /* ---------- watched systems (anywhere, on or off the map) ---------- */
-const APP_VERSION = "2.93";
+const APP_VERSION = "2.94";
 // a window left open (an app box window, a pinned tab) would keep running an old copy of the page after an update:
 // every 10 minutes, look at the live page's version; if it's newer, reload while the window isn't being looked at,
 // or show a small bar with a Reload button
