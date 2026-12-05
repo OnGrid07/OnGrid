@@ -6,7 +6,7 @@ OnGrid is an intel tool for EVE Online. Everything ships from this repo.
 - **`desktop/`**: "OnGrid for Windows", an Electron shell that loads the live site. Its app ID is `com.ongrid.app`.
   - It opens to a launcher, `launcher.html` with `launcher-preload.js`: a gate ring whose symbols open single boxes in their own windows. Those windows load the page with `?box=<panel id>`, or `?box=about`.
   - The full page always runs, hidden, so alerts keep working.
-  - Overlays (`overlay.html`, `overlay-preload.js`): an alert banner, an intel HUD, a home HUD (danger within 3 jumps of the home system, `cfg.homeSys`), a loot HUD (while a loot session runs), a travel HUD (only during a trip) and a mini map. They're separate click-through windows above EVE and never touch the game client.
+  - Overlays (`overlay.html`, `overlay-preload.js`): an alert banner, an intel HUD, a home HUD (danger within 3 jumps of the home system, `cfg.homeSys`), a loot HUD (while a loot session runs), a travel HUD (only during a trip) and a mini map. They're separate click-through windows above EVE and never touch the game client. They show only while an EVE window (`exefile.exe`) is the foreground window (`watchForeground()` asks Windows through `koffi`; `prefs.ovOnlyEve`, on by default), so other programs cover them.
     - The page reaches them only through `page-preload.js` (`window.ongridApp.alert`, `.hud`, `.home`, `.loot`, `.trip`, `.mini`).
     - The HUDs and the mini map only take data from the full page window.
   - Never read game memory, inject into the client or automate input: that's against CCP's rules.

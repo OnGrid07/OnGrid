@@ -12,7 +12,7 @@ contextBridge.exposeInMainWorld("ongridApp", {
   mini: d => ipcRenderer.send("page:mini", { svg: String(d?.svg || "").slice(0, 600000), viewBox: String(d?.viewBox || ""), css: String(d?.css || "").slice(0, 200000) }),
   // overlay switches, so they can be set from Alerts and settings as well as the tray menu
   overlayState: () => ipcRenderer.invoke("ov:get"),
-  setOverlay: o => ipcRenderer.send("ov:set", { alert: o?.alert, hud: o?.hud, trip: o?.trip, mini: o?.mini, home: o?.home, loot: o?.loot, miniSize: o?.miniSize, unlocked: o?.unlocked, opacity: o?.opacity, reset: !!o?.reset }),
+  setOverlay: o => ipcRenderer.send("ov:set", { alert: o?.alert, hud: o?.hud, trip: o?.trip, mini: o?.mini, home: o?.home, loot: o?.loot, onlyEve: o?.onlyEve, miniSize: o?.miniSize, unlocked: o?.unlocked, opacity: o?.opacity, reset: !!o?.reset }),
   onOverlayState: cb => ipcRenderer.on("ov:state", (e, st) => cb(st)),
   // Jabber (the connection is in the app; the page never gets the saved password back)
   jabber: {

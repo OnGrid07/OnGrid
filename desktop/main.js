@@ -286,13 +286,45 @@ function ovWanted(kind) {
 }
 // An overlay's window only exists while it's needed: each one is a separate process, so the ones that aren't showing
 // are closed to save memory (the alert banner stays once it has been used, as it comes and goes often).
+// Overlays only over EVE: while another program is in front (Chrome, Discord, an OnGrid window…), the overlays step aside
+// so that program covers them, and they come back as soon as an EVE window is in front again. Which program is in front
+// comes from Windows itself (the foreground window's process); the game is never touched. While you place the overlays
+// (unlocked) they always show. Where this can't be checked, the overlays stay on top as before.
+let eveFront = true;
+const ovShowNow = () => prefs.ovOnlyEve === false || eveFront || !!prefs.overlayUnlocked;
+function watchForeground() {
+  if (process.platform !== "win32") return;
+  try {
+    const k = require("koffi"), u = k.load("user32.dll"), kr = k.load("kernel32.dll");
+    const GetForegroundWindow = u.func("void * __stdcall GetForegroundWindow()");
+    const GetWindowThreadProcessId = u.func("uint32_t __stdcall GetWindowThreadProcessId(void *hWnd, _Out_ uint32_t *pid)");
+    const OpenProcess = kr.func("void * __stdcall OpenProcess(uint32_t access, int inherit, uint32_t pid)");
+    const QueryFullProcessImageNameW = kr.func("int __stdcall QueryFullProcessImageNameW(void *h, uint32_t flags, void *buf, _Inout_ uint32_t *size)");
+    const CloseHandle = kr.func("int __stdcall CloseHandle(void *h)");
+    const names = new Map(); let last = null;
+    const exeOf = pid => { // the program's file name, e.g. "exefile.exe" for EVE (remembered for a minute)
+      const c = names.get(pid); if (c && Date.now() - c.at < 60e3) return c.n;
+      let n = ""; const h = OpenProcess(0x1000 /* query limited information */, 0, pid);
+      if (h) { const buf = Buffer.alloc(2048), size = [1024]; if (QueryFullProcessImageNameW(h, 0, buf, size)) n = buf.toString("utf16le", 0, size[0] * 2).split(/[\\/]/).pop().toLowerCase(); CloseHandle(h); }
+      if (names.size > 300) names.clear(); names.set(pid, { n, at: Date.now() }); return n;
+    };
+    const tick = () => {
+      const hwnd = GetForegroundWindow(), key = hwnd ? String(k.address(hwnd)) : "0";
+      if (key === last) return; last = key;
+      let front = false;
+      if (hwnd) { const pid = [0]; GetWindowThreadProcessId(hwnd, pid); front = exeOf(pid[0]) === "exefile.exe"; }
+      if (front !== eveFront) { eveFront = front; for (const kind of OV_KINDS) applyOverlayState(kind); }
+    };
+    tick(); const t = setInterval(() => { try { tick(); } catch { clearInterval(t); eveFront = true; } }, 250);
+  } catch { eveFront = true; } // not available: overlays stay on top as before
+}
 function applyOverlayState(kind) { // show or hide, and whether clicks go through
   const ov = overlays[kind];
   if (!ov || ov.isDestroyed()) { if (ovWanted(kind)) createOverlay(kind); return; }
   ov.setIgnoreMouseEvents(!prefs.overlayUnlocked);
   ov.setFocusable(!!prefs.overlayUnlocked); // unlocked: fully interactive so it can be dragged; locked: never takes focus from EVE
   ovMode(ov);
-  if (ovWanted(kind)) ov.showInactive();
+  if (ovWanted(kind)) { if (ovShowNow()) ov.showInactive(); else ov.hide(); }
   else if (kind === "alert" && prefs.overlays.alert.on) ov.hide();
   else { overlays[kind] = null; ov.destroy(); }
 }
@@ -303,7 +335,7 @@ const fromSite = e => { try { return new URL(e.senderFrame?.url || e.sender.getU
 ipcMain.on("page:alert", (e, a) => {
   if (!fromSite(e) || !prefs.overlays?.alert?.on) return;
   if (!overlays.alert) createOverlay("alert");
-  const ov = overlays.alert, send = () => { ov.showInactive(); ov.setAlwaysOnTop(true, "screen-saver"); ov.webContents.send("ov:data", a); };
+  const ov = overlays.alert, send = () => { if (ovShowNow()) { ov.showInactive(); ov.setAlwaysOnTop(true, "screen-saver"); } ov.webContents.send("ov:data", a); }; // not over other programs
   ov.webContents.isLoading() ? ov.webContents.once("did-finish-load", send) : send();
 });
 // the full page (always running) speaks for the HUD, the travel HUD and the mini map
@@ -332,13 +364,14 @@ function setOverlays(o) {
     prefs.overlays[kind] = { ...prefs.overlays[kind], on: o[kind] };
     applyOverlayState(kind);
   }
+  if (typeof o.onlyEve === "boolean") { prefs.ovOnlyEve = o.onlyEve; for (const k of Object.keys(overlays)) applyOverlayState(k); }
   if (typeof o.unlocked === "boolean") { prefs.overlayUnlocked = o.unlocked; for (const k of Object.keys(overlays)) applyOverlayState(k); }
   if (Number.isFinite(o.opacity) && o.opacity >= 0.3 && o.opacity <= 1) { prefs.overlayOpacity = o.opacity; for (const w of Object.values(overlays)) ovMode(w); }
   if ([240, 320, 420].includes(+o.miniSize)) { prefs.miniSize = +o.miniSize; const ov = overlays.mini; if (ov && !ov.isDestroyed()) { const [w, h] = OV_SIZE.mini; sizeOverlay(ov, w, h); } }
   if (o.reset) for (const k of OV_KINDS) { prefs.overlays[k] = { ...prefs.overlays[k], pos: null }; const ov = overlays[k]; if (ov && !ov.isDestroyed()) { const p = ovDefaultPos(k); ov.setPosition(p.x, p.y); } }
   savePrefs(); refreshTray(); sendOverlayState();
 }
-const overlayState = () => ({ alert: !!prefs.overlays.alert.on, hud: !!prefs.overlays.hud.on, trip: !!prefs.overlays.trip.on, mini: !!prefs.overlays.mini.on, home: !!prefs.overlays.home.on, loot: !!prefs.overlays.loot.on, miniSize: prefs.miniSize || 320, unlocked: !!prefs.overlayUnlocked, opacity: prefs.overlayOpacity ?? 0.8 });
+const overlayState = () => ({ alert: !!prefs.overlays.alert.on, hud: !!prefs.overlays.hud.on, trip: !!prefs.overlays.trip.on, mini: !!prefs.overlays.mini.on, home: !!prefs.overlays.home.on, loot: !!prefs.overlays.loot.on, miniSize: prefs.miniSize || 320, unlocked: !!prefs.overlayUnlocked, onlyEve: prefs.ovOnlyEve !== false, opacity: prefs.overlayOpacity ?? 0.8 });
 function sendOverlayState() { for (const w of [win, ...boxWins.values()]) if (w && !w.isDestroyed()) w.webContents.send("ov:state", overlayState()); }
 ipcMain.handle("ov:get", e => fromSite(e) ? overlayState() : null);
 ipcMain.on("ov:set", (e, o) => { if (fromSite(e) && o && typeof o === "object") setOverlays(o); });
@@ -350,6 +383,7 @@ function overlayItems() {
     { label: "Mini map over the game", type: "checkbox", checked: !!prefs.overlays.mini.on, click: i => setOverlays({ mini: i.checked }) },
     { label: "Home HUD over the game", type: "checkbox", checked: !!prefs.overlays.home.on, click: i => setOverlays({ home: i.checked }) },
     { label: "Loot HUD over the game", type: "checkbox", checked: !!prefs.overlays.loot.on, click: i => setOverlays({ loot: i.checked }) },
+    { label: "Overlays only over EVE", type: "checkbox", checked: prefs.ovOnlyEve !== false, click: i => setOverlays({ onlyEve: i.checked }) },
     { label: "Move overlays (unlock)", type: "checkbox", checked: !!prefs.overlayUnlocked, click: i => setOverlays({ unlocked: i.checked }) },
     { label: "Overlay background", submenu: [["Light", 0.55], ["Medium", 0.8], ["Solid", 0.95]].map(([l, v]) => ({ label: l, type: "radio", checked: Math.abs((prefs.overlayOpacity ?? 0.8) - v) < 0.01, click: () => setOverlays({ opacity: v }) })) },
     { label: "Put overlays back in place", click: () => setOverlays({ reset: true }) }
@@ -377,7 +411,8 @@ if (process.env.ONGRID_TEST) global.__ongridTest = {
   toggle: (kind, on) => setOverlays({ [kind]: !!on }),
   prefs: () => JSON.parse(JSON.stringify(prefs)),
   launcherSize: v => setLauncherSize(v),
-  update: () => ({ ...update, at: checkUpdates.at })
+  update: () => ({ ...update, at: checkUpdates.at }),
+  eveFront: v => { eveFront = !!v; for (const k of OV_KINDS) applyOverlayState(k); }
 };
 function refreshTray() { if (tray) tray.setContextMenu(trayMenu()); sendUpdateState(); }
 // the update status for the page's Alerts and settings (Windows app section)
@@ -432,6 +467,7 @@ app.whenReady().then(() => {
   if (again && !again.full && !again.launcher && !(again.boxes || []).length) prefs.launcher ? showLauncher() : show(); // nothing was showing: don't start invisible
   win.on("session-end", saveSession); // Windows logging off or shutting down
   setupOverlays();
+  watchForeground();
   buildTray();
   setupUpdates();
 });

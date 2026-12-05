@@ -1,7 +1,7 @@
 {
   "name": "local-intel-desktop",
   "productName": "OnGrid",
-  "version": "1.8.5",
+  "version": "1.8.6",
   "description": "OnGrid for EVE Online as a Windows app: tray, always on top, notifications in the background.",
   "main": "main.js",
   "author": "OnGrid07",
@@ -33,6 +33,10 @@
       "jabber.js",
       "icon.png"
     ],
+    "asarUnpack": [
+      "node_modules/koffi/**",
+      "node_modules/@koromix/**"
+    ],
     "win": {
       "icon": "icon.png",
       "signAndEditExecutable": false,
@@ -61,7 +65,8 @@
   },
   "dependencies": {
     "@xmpp/client": "0.14.0",
-    "electron-updater": "6.3.9"
+    "electron-updater": "6.3.9",
+    "koffi": "3.3.8"
   },
   "repository": {
     "type": "git",
