@@ -15,10 +15,10 @@ if ($Hosted) { try { [Console]::OutputEncoding = New-Object System.Text.UTF8Enco
 if (-not $DataDir) { $DataDir = $PSScriptRoot }
 $null = [IO.Directory]::CreateDirectory($DataDir)
 $script:SettingsPath = Join-Path $DataDir 'settings.json'
-$script:Settings = [pscustomobject]@{ Topic = ''; Region = $null; Ignore = @(); SendNames = $true; BlindAlert = $true; SiteRegion = $null; SiteAlerts = $true; StallMinutes = 3; TelegramToken = ''; TelegramChat = ''; UseNtfy = $true; UseTelegram = $true; DiscordHook = ''; UseDiscord = $true }
+$script:Settings = [pscustomobject]@{ Topic = ''; Region = $null; Ignore = @(); SendNames = $true; BlindAlert = $true; SiteRegion = $null; SiteAlerts = $true; StallMinutes = 3; TelegramToken = ''; TelegramChat = ''; UseNtfy = $true; UseTelegram = $true; DiscordHook = ''; UseDiscord = $true; Width = 0; Height = 0 }
 if (Test-Path $script:SettingsPath) {
     $saved = Get-Content $script:SettingsPath -Raw | ConvertFrom-Json
-    foreach ($p in 'Topic', 'Region', 'Ignore', 'SendNames', 'BlindAlert', 'SiteRegion', 'SiteAlerts', 'StallMinutes', 'TelegramToken', 'TelegramChat', 'UseNtfy', 'UseTelegram', 'DiscordHook', 'UseDiscord') { if ($null -ne $saved.$p) { $script:Settings.$p = $saved.$p } }
+    foreach ($p in 'Topic', 'Region', 'Ignore', 'SendNames', 'BlindAlert', 'SiteRegion', 'SiteAlerts', 'StallMinutes', 'TelegramToken', 'TelegramChat', 'UseNtfy', 'UseTelegram', 'DiscordHook', 'UseDiscord', 'Width', 'Height') { if ($null -ne $saved.$p) { $script:Settings.$p = $saved.$p } }
 }
 function Save-Settings { if (-not $SmokeTest) { $script:Settings | ConvertTo-Json | Set-Content $script:SettingsPath -Encoding UTF8 } }
 if (-not $script:Settings.Topic) {
@@ -41,8 +41,7 @@ $script:Channels = @(foreach ($n in 'ntfy', 'Telegram', 'Discord') { [pscustomob
 $form = New-Object System.Windows.Forms.Form
 $form.Text = 'Local Watch'
 $form.ClientSize = '560,620'
-$form.FormBorderStyle = 'FixedSingle'
-$form.MaximizeBox = $false
+$form.FormBorderStyle = 'Sizable' # resizable like OnGrid's other windows; the lists grow with it
 $form.Font = New-Object System.Drawing.Font('Segoe UI', 9)
 
 function Add-Control($Type, $Text, $X, $Y, $W, $H) {
@@ -77,21 +76,40 @@ $stallBox.Minimum = 1; $stallBox.Maximum = 60; $stallBox.Value = [Math]::Max(1, 
 $siteLabel = Add-Control Label '' 12 188 536 20
 $status = Add-Control Label 'Stopped.' 12 146 536 40
 $status.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
-$null = Add-Control Label 'What it sees:' 12 214 260 18
+$seesLbl = Add-Control Label 'What it sees:' 12 214 260 18
 $preview = Add-Control PictureBox '' 12 234 262 200
 $preview.SizeMode = 'Zoom'; $preview.BackColor = 'Black'
-$null = Add-Control Label 'Names it reads:' 286 214 260 18
+$readsLbl = Add-Control Label 'Names it reads:' 286 214 260 18
 $namesBox = Add-Control ListBox '' 286 234 262 200
-$null = Add-Control Label 'Never alert for (one name per line):' 12 442 262 18
+$ignoreLbl = Add-Control Label 'Never alert for (one name per line):' 12 442 262 18
 $ignoreBox = Add-Control TextBox (@($script:Settings.Ignore) -join "`r`n") 12 462 262 118
 $ignoreBox.Multiline = $true; $ignoreBox.AcceptsReturn = $true; $ignoreBox.ScrollBars = 'Vertical'
-$null = Add-Control Label 'Log:' 286 442 262 18
+$logLbl = Add-Control Label 'Log:' 286 442 262 18
 $logBox = Add-Control ListBox '' 286 462 262 118
 $logBox.HorizontalScrollbar = $true
 $blindCheck = Add-Control CheckBox 'Also alert if it loses sight of these' 286 588 262 22
 $blindCheck.Checked = [bool]$script:Settings.BlindAlert
 $namesCheck = Add-Control CheckBox 'Include pilot names in the alert' 12 588 262 22
 $namesCheck.Checked = [bool]$script:Settings.SendNames
+
+# Resizing: the buttons stay put; the two columns share the extra width, and the extra height goes half to the
+# picture and names, half to the ignore list and the log. The size is remembered.
+$form.MinimumSize = $form.Size; $form.MaximizeBox = $true
+function Set-Layout {
+    $ew = [Math]::Max(0, $form.ClientSize.Width - 560); $eh = [Math]::Max(0, $form.ClientSize.Height - 620)
+    $hw = [Math]::Floor($ew / 2); $hh = [Math]::Floor($eh / 2)
+    $colW = 262 + $hw; $col2 = 286 + $hw
+    $status.Width = 536 + $ew; $siteLabel.Width = 536 + $ew
+    $seesLbl.SetBounds(12, 214, $colW, 18); $preview.SetBounds(12, 234, $colW, 200 + $hh)
+    $readsLbl.SetBounds($col2, 214, $colW, 18); $namesBox.SetBounds($col2, 234, $colW, 200 + $hh)
+    $ignoreLbl.SetBounds(12, 442 + $hh, $colW, 18); $ignoreBox.SetBounds(12, 462 + $hh, $colW, 118 + $eh - $hh)
+    $logLbl.SetBounds($col2, 442 + $hh, $colW, 18); $logBox.SetBounds($col2, 462 + $hh, $colW, 118 + $eh - $hh)
+    $namesCheck.SetBounds(12, 588 + $eh, $colW, 22); $blindCheck.SetBounds($col2, 588 + $eh, $colW, 22)
+}
+if ([int]$script:Settings.Width -ge 560 -and [int]$script:Settings.Height -ge 620) { $form.ClientSize = New-Object System.Drawing.Size([int]$script:Settings.Width, [int]$script:Settings.Height) }
+$form.Add_Resize({ Set-Layout })
+$form.Add_ResizeEnd({ $script:Settings.Width = $form.ClientSize.Width; $script:Settings.Height = $form.ClientSize.Height; Save-Settings })
+Set-Layout
 
 function Write-Log($Text) {
     $logBox.Items.Insert(0, "$(Get-Date -Format HH:mm:ss)  $Text")

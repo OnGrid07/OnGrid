@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  OnGrid (formerly Local Intel), version 2.99
+  OnGrid (formerly Local Intel), version 3.00
   MAINTAINERS: with every change, bump APP_VERSION in the script and update the About window
   (#about: the instructions and the version history) so it describes the page as it now is.
 -->
@@ -357,7 +357,9 @@ html.wco #boxHost { top: calc(env(titlebar-area-height, 32px) + 8px); }
 .jabsend { display: flex; gap: 6px; flex-shrink: 0; }
 .jabsend textarea { flex: 1; font: 13px var(--body); background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; resize: none; }
 /* loot tracker */
-.lootbody { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+/* one column in a narrow window; in a wider one, the session, the pilots and earnings, and past sessions sit side by side */
+.lootbody { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); align-items: start; gap: 8px 18px; }
+.lootcol { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .lootsum { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .lootsum > div { grid-column: span 3; min-width: 0; } .lootsum > div.third { grid-column: span 2; }
 .lootsum > div.third b { font-size: 16px; }
@@ -450,6 +452,7 @@ html.boxonly #lockBtn, html.boxonly #layoutReset { display: none !important; }
 /* destination box in the gate map's title row: it sits beside the title, so the map keeps all its space */
 #mapPanel { position: relative; }
 .mapdest { position: absolute; top: 8px; right: 14px; display: flex; align-items: center; gap: 4px; margin: 0; z-index: 2; }
+.mapdest select { font: 12px var(--mono); height: 22px; max-width: 170px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 .mapdest input { font: 12px var(--mono); width: 128px; height: 22px; box-sizing: border-box; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 0 7px; }
 .mapdest input:focus { border-color: var(--accent); outline: none; }
 .mapdest button { font: 12px var(--mono); height: 22px; padding: 0 8px; background: var(--bg); color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; cursor: pointer; }
@@ -622,7 +625,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
   <div class="grid">
     <section class="panel" id="mapPanel">
       <h2>Gate map</h2>
-      <form class="mapdest" id="mapDest" autocomplete="off"><span class="mdtrip" id="mdTrip" hidden></span><input id="mapDestIn" list="mapDestList" placeholder="Destination" spellcheck="false" aria-label="Destination system"><button type="submit" title="Plan a route there (shown in the Route planner)">Route</button><datalist id="mapDestList"></datalist></form>
+      <form class="mapdest" id="mapDest" autocomplete="off"><select id="mapFollow" title="Which of your characters the map re-centers on when they jump" aria-label="Map follows"><option value="off">Map stays put</option><option value="">Follows: main</option></select><span class="mdtrip" id="mdTrip" hidden></span><input id="mapDestIn" list="mapDestList" placeholder="Destination" spellcheck="false" aria-label="Destination system"><button type="submit" title="Plan a route there (shown in the Route planner)">Route</button><datalist id="mapDestList"></datalist></form>
       <div class="selbar" id="selbar" hidden></div>
       <div class="selquiet" id="selQuiet"></div>
       <svg id="map" viewBox="0 0 600 600" role="img" aria-label="Systems arranged in rings by jump distance"></svg>
@@ -724,6 +727,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
   <section class="panel" id="lootPanel" data-title="Loot tracker" hidden>
     <h2>Loot tracker</h2>
     <div class="lootbody">
+      <div class="lootcol">
       <div class="lootsum" id="lootSum"></div>
       <div class="lootctl"><button type="button" id="lootGo">Start</button><button type="button" id="lootReset">New session</button><span class="note" id="lootState"></span></div>
       <div class="lootctl"><button type="button" id="lootDir">Connect game logs folder</button><span class="note" id="lootDirNote"></span></div>
@@ -733,16 +737,22 @@ footer { font: 11px var(--mono); color: var(--muted); }
       <textarea id="lootIn" rows="3" placeholder="Select items in your cargo or a wreck, press Ctrl+C, then paste here (Ctrl+V)" spellcheck="false"></textarea>
       <div class="note" id="lootNote"></div>
       <div id="lootList" class="lootlist"></div>
+      </div>
+      <div class="lootcol">
+      <div class="scanhead"><span class="lbl">Pilots this session</span></div>
       <div id="lootPilots" class="lootlist"></div>
       <div class="scanhead"><span class="lbl">Earnings by character</span></div>
       <div id="lootEarn" class="lootlist">
         <div class="range" role="group" aria-label="Period"><button type="button" class="mini" data-per="1">Day</button><button type="button" class="mini" data-per="7">Week</button><button type="button" class="mini" data-per="30">Month</button><button type="button" class="mini" data-per="365">Year</button><span class="note" id="lootEarnNote"></span></div>
         <div id="lootEarnBody"></div>
       </div>
+      </div>
+      <div class="lootcol">
       <div class="scanhead"><span class="lbl">Past sessions</span></div>
       <div id="lootHist" class="lootlist loothist">
         <div class="range"><label for="lootFrom">Add up from</label><input type="date" id="lootFrom"><label for="lootTo">to</label><input type="date" id="lootTo"><button type="button" class="mini" id="lootWeek">7 days</button><button type="button" class="mini" id="lootMonth">30 days</button></div>
         <div id="lootHistBody"></div>
+      </div>
       </div>
     </div>
   </section>
@@ -837,6 +847,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
       <fieldset>
         <legend>Map</legend>
         <label><input type="checkbox" id="follow"> Follow me: re-center the map when I jump</label>
+        <label>Map follows <select id="followWho"><option value="">My main character (or whoever moved last)</option></select></label>
         <label><input type="checkbox" id="locEsi"> Get my location from my EVE login</label>
         <label>Map layout <select id="mapLayout"><option value="eve">Like the EVE star map (real positions)</option><option value="rings">Rings by jumps</option></select></label>
         <label>Kills to load per system <select id="killCap"><option value="200">200</option><option value="500">500</option><option value="1000">1,000</option><option value="2000">2,000</option></select></label>
@@ -958,7 +969,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 <dialog class="about" id="about" aria-labelledby="aboutTitle">
   <div class="abouthead">
     <h2 id="aboutTitle">OnGrid</h2>
-    <span class="ver" id="aboutVer">Version 2.99</span>
+    <span class="ver" id="aboutVer">Version 3.00</span>
     <button type="button" id="aboutClose">Close</button>
   </div>
   <div class="aboutbody">
@@ -1030,13 +1041,14 @@ footer { font: 11px var(--mono); color: var(--muted); }
           <li><b>Pings</b>: broadcasts from your ping bot show under 📣 Pings, newest first, with an alert (a sonar ping sound, a Windows pop-up and the banner over the game, following your alert settings; <b>▶ Ping sound</b> under Account plays the sound). A message counts as a ping when it's a server broadcast, comes from one of the <b>Ping senders</b> (directorbot, pingbot and similar names to start with; add your alliance's bot if it has another name), says "This was a broadcast from", or is said in one of your <b>Ping rooms</b>. Pings are kept on your PC; pings you missed while offline show without an alert. <b>Clear</b> empties the list. Pings never go to the phone relay.</li>
           <li><b>Chat</b>: rooms under <b>Rooms to join</b> are joined when you connect (a short name like <code>fleet</code> means fleet@conference.yourserver). Join another with the box under Rooms: it's added to Rooms to join, so it's joined again every time you connect, and <b>Leave</b> takes it off the list. Start a chat with someone under Chats (your Jabber contacts are suggested). Each room always shows its <b>MOTD</b> (the room's topic) at the top, with who set it; the last one is remembered, so it shows even before you connect. Enter sends, Shift+Enter starts a new line. With <b>Alert me for direct messages…</b> on, a direct message or your name said in a room gives a quieter alert, unless you're reading that conversation. Chat isn't saved: it starts fresh (with the room's recent messages) each time OnGrid starts.</li>
         </ul></li>
-      <li><b>Loot tracker</b> (app 1.7 and later): the crate symbol on the ring. Press <b>Connect game logs folder</b> once and pick <code>Documents\EVE\logs\Gamelogs</code> (next to the Chatlogs folder); the app opens it by itself after that. Every bounty is counted the moment you kill the rat, without waiting for the 20-minute payout, for all your characters logged in at once. A session starts by itself with your first bounty or loot paste (or press <b>Start</b>); <b>Pause</b> stops the clock and the counting, <b>Resume</b> carries on, and <b>New session</b> clears it. For loot, select the items in your cargo hold or a wreck, press Ctrl+C, then paste them into the Loot box: they're priced at EVE's estimated value (the same as the game's Est. price) and added up; click a paste to see its items, or × to remove it. Bounties are shown after each pilot's corp tax, looked up by itself; type a number in <b>Tax on bounties</b> to use your own percentage instead. <b>ESS payouts</b> (your share of the ESS bank, paid into your wallet) are added too: they aren't in the game logs, so OnGrid reads them from the wallet of each character you're logged in with under <b>EVE login</b> (press <b>Allow new features</b> there once so it may read the wallet). With several alts ratting, log each of them in under EVE login (and press Allow new features once): every logged-in character's wallet is read, and each pilot in the list shows its ESS, when its wallet was last read, or why it can't be read (not logged in, permission missing, or its login needs renewing). CCP updates each wallet on its own clock, up to an hour late, so one alt's payout can show up well after another's; <b>Check wallets now</b> reads them straight away. <b>Earnings by character</b> shows what each logged-in character was paid in bounties and ESS, read from their wallets (after corp tax), for today (<b>Day</b>) or the last 7, 30 or 365 days (<b>Week</b>, <b>Month</b>, <b>Year</b>), with a total for all characters. CCP keeps about 30 days of wallet history, so the first read brings in the last 30 days; OnGrid keeps every day after that (in your backups too), so the year fills up as you go. A payout counts for the session it arrives in, and a payout that arrives up to 3 hours after a session ended (before the next one started) still counts for that session in Past sessions. <b>ISK per hour</b> is bounties after tax plus ESS payouts plus loot, divided by the time the session has run (pauses left out). The <b>loot HUD</b> over the game shows total ISK, ISK per hour, bounties and loot while a session runs; turn it on or off in <b>Overlays over the game</b> (the ⋮ in the Loot tracker window) or the tray menu. <b>Past sessions</b>: pressing <b>New session</b> keeps the finished session in the history. Pick two dates (or press <b>7 days</b> or <b>30 days</b>) to add up every session between them: total ISK, time, ISK per hour, and bounties, ESS and loot. Each day is listed with its total; click a day to see its sessions, and × deletes one. The history is in your backups.</li>
+      <li><b>Loot tracker</b> (app 1.7 and later): the crate symbol on the ring. Make its window wider to see more at once: the session, the pilots and earnings, and past sessions sit side by side in two or three columns. Press <b>Connect game logs folder</b> once and pick <code>Documents\EVE\logs\Gamelogs</code> (next to the Chatlogs folder); the app opens it by itself after that. Every bounty is counted the moment you kill the rat, without waiting for the 20-minute payout, for all your characters logged in at once. A session starts by itself with your first bounty or loot paste (or press <b>Start</b>); <b>Pause</b> stops the clock and the counting, <b>Resume</b> carries on, and <b>New session</b> clears it. For loot, select the items in your cargo hold or a wreck, press Ctrl+C, then paste them into the Loot box: they're priced at EVE's estimated value (the same as the game's Est. price) and added up; click a paste to see its items, or × to remove it. Bounties are shown after each pilot's corp tax, looked up by itself; type a number in <b>Tax on bounties</b> to use your own percentage instead. <b>ESS payouts</b> (your share of the ESS bank, paid into your wallet) are added too: they aren't in the game logs, so OnGrid reads them from the wallet of each character you're logged in with under <b>EVE login</b> (press <b>Allow new features</b> there once so it may read the wallet). With several alts ratting, log each of them in under EVE login (and press Allow new features once): every logged-in character's wallet is read, and each pilot in the list shows its ESS, when its wallet was last read, or why it can't be read (not logged in, permission missing, or its login needs renewing). CCP updates each wallet on its own clock, up to an hour late, so one alt's payout can show up well after another's; <b>Check wallets now</b> reads them straight away. <b>Earnings by character</b> shows what each logged-in character was paid in bounties and ESS, read from their wallets (after corp tax), for today (<b>Day</b>) or the last 7, 30 or 365 days (<b>Week</b>, <b>Month</b>, <b>Year</b>), with a total for all characters. CCP keeps about 30 days of wallet history, so the first read brings in the last 30 days; OnGrid keeps every day after that (in your backups too), so the year fills up as you go. A payout counts for the session it arrives in, and a payout that arrives up to 3 hours after a session ended (before the next one started) still counts for that session in Past sessions. <b>ISK per hour</b> is bounties after tax plus ESS payouts plus loot, divided by the time the session has run (pauses left out). The <b>loot HUD</b> over the game shows total ISK, ISK per hour, bounties and loot while a session runs; turn it on or off in <b>Overlays over the game</b> (the ⋮ in the Loot tracker window) or the tray menu. <b>Past sessions</b>: pressing <b>New session</b> keeps the finished session in the history. Pick two dates (or press <b>7 days</b> or <b>30 days</b>) to add up every session between them: total ISK, time, ISK per hour, and bounties, ESS and loot. Each day is listed with its total; click a day to see its sessions, and × deletes one. The history is in your backups.</li>
       <li><b>Local Watch</b> (app 1.9 and later): the phone symbol on the ring. It reads your Local member list off the screen about once a second and sends an alert to your phone when a <b>grey, orange, yellow or red</b> pilot comes into the system. Green, blue and purple pilots, and a pilot with no colored box (your own character), don't alert. It only looks at the screen: it never touches the game client and never clicks or types in EVE.
         <ul>
           <li><b>Link your phone</b>: under <b>Send alerts to</b> at the top, tick the messaging services you want: <b>ntfy</b>, <b>Telegram</b>, <b>Discord</b>, or any mix (app 1.9.1 and later; Discord from 1.9.2). For ntfy, install the free ntfy app, press <b>Link ntfy (QR)</b> and scan the code. For Telegram, press <b>Link Telegram</b> and follow the steps. For Discord, make a webhook in the channel where alerts should go (channel settings, Integrations, Webhooks, New Webhook, Copy Webhook URL; a private server just for you works well), press <b>Link Discord</b>, paste it and press Link: a test message arrives in that channel, and you turn on that channel's notifications in the Discord app on your phone. Telegram and Discord are ticked by themselves once linked; the webhook address is kept protected on your PC, like the Telegram token. Only ticked services get alerts; if none can, the window's title says NO PHONE ALERTS. Press <b>Test phone</b> to check the sound. Alerts go through ntfy.sh (250 free messages a day) and Telegram, not through OnGrid's encrypted phone relay; untick <b>Include pilot names in the alert</b> to leave the names out.</li>
           <li><b>Set it up</b>: run EVE windowed or in fixed-window mode and make the Local member list tall. Press <b>Pick Local list area</b> and drag around the names and the colored boxes to their left, with a little space left of the boxes. Check that the names and colors it shows are right, then press <b>Start watching</b>. Everyone already in Local counts as known. After you change system, press <b>Everyone here is OK</b>.</li>
           <li><b>In OnGrid too</b>: when Local Watch sees a grey, orange, yellow or red pilot come in, OnGrid speaks a warning ("Warning! 2 hostiles in local, 1 red, 1 grey, Amamake."), raises the alert (sound, banner over the game, pop-up), puts a red pulsing ring with <b>LOCAL +n</b> on your system on the map for 10 minutes, and the intel HUD shows danger HIGH. <b>Everyone here is OK</b> takes the ring away. Turn it off with the <b>spoken warning and a red ring</b> setting under Alerts (app 1.9.2 and later).</li>
           <li><b>Wave alerts</b>: press <b>Pick wave panel area</b> and drag around the Current Wave and Hostiles remaining lines to hear when the wave changes, the site is finished, or nothing has changed for a few minutes.</li>
+          <li>The Local Watch window can be resized like OnGrid's other windows (app 1.9.3 and later): the picture, the names it reads, the ignore list and the log grow with it, and it remembers its size.</li>
           <li>The list has to stay visible on the screen. It can misread a name or a color, and no alert can reach you if the PC or its internet stops, so silence doesn't prove you're safe. Closing OnGrid closes Local Watch too; it opens again with OnGrid, but you press <b>Start watching</b> yourself. OnGrid doesn't install updates by itself while Local Watch is watching.</li>
         </ul></li>
       <li>It keeps running in the system tray, and alerts and Windows notifications keep working while it's minimized or behind the game. Closing the window hides it to the tray; quit from the tray icon.</li>
@@ -1146,7 +1158,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
       <li><b>Alert on intel within N jumps</b>, counted from where you are or from the map's center.</li>
       <li>Alert as a sound, a desktop pop-up, spoken words, or any mix. The browser tab also flashes when the page is in the background. <b>Test alert</b> shows what you'll get.</li>
       <li>Optional alerts: new kills and gate camps in range; big ships anywhere on the map; sov fights and structure kills anywhere on the map, and ESS reports in range; anything in watched systems.</li>
-      <li><b>Follow me</b> re-centers the map each time you jump.</li>
+      <li><b>Follow me</b> re-centers the map each time you jump. With several characters logged in, choose who the map follows with <b>Map follows</b>: your main character (or whoever moved last), or any one of your characters by name. The picker at the top of the Gate map does the same in one click: <b>Map stays put</b>, <b>Follows: main</b>, or <b>Follows:</b> a character (picking a character turns following on). If the character you chose is offline, the map stays where it is.</li>
       <li><b>Kills to load per system</b>: 200, 500, 1,000 (default) or 2,000, covering up to 24 hours. Higher limits download more in busy systems.</li>
       <li>Switches for ratting glow, sov and ESS, and Thera and Turnur wormholes.</li>
       <li><b>Standings</b>: full alliance or corp names (not tickers) for friendly and hostile. You can hide friendly losses from the kill feed.</li>
@@ -1174,6 +1186,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 
     <h3>Version history</h3>
     <ul class="hist">
+      <li><b>3.00</b> <b>Map follows</b>: with several characters logged in, choose which one the map re-centers on, in settings or with the new picker at the top of the Gate map. The Loot tracker uses two or three columns when its window is wide. Windows app 1.9.3: the Local Watch window can be resized and remembers its size.</li>
       <li><b>2.99</b> Windows app 1.9.2: Local Watch can send its alerts to Discord as well (or instead), through a webhook in your own channel. And when Local Watch sees a grey, orange, yellow or red pilot come into Local, OnGrid speaks a warning, raises the alert and puts a red pulsing ring with LOCAL +n on your system on the map.</li>
       <li><b>2.98</b> Windows app 1.9.1: Local Watch lets you choose where its alerts go. Tick ntfy, Telegram or both under <b>Send alerts to</b>; only the ticked services get alerts, and the window's title warns if none can.</li>
       <li><b>2.97</b> Windows app 1.9: Local Watch, a new symbol on the launcher ring. It reads your Local list off the screen and sends an alert to your phone (ntfy or Telegram) when a grey, orange, yellow or red pilot comes into the system, and can tell you when a combat site's wave changes.</li>
@@ -2121,6 +2134,7 @@ function renderYou() {
   const mc = $("#mainChar"), mcNames = [...all.values()].sort((a, b) => a.localeCompare(b));
   if (cfg.mainChar && !mcNames.some(n => n.toLowerCase() === cfg.mainChar.toLowerCase())) mcNames.push(cfg.mainChar);
   if (mc.dataset.list !== mcNames.join("|")) { mc.dataset.list = mcNames.join("|"); mc.innerHTML = `<option value="">Automatic (logged-in character that moved last)</option>` + mcNames.map(n => `<option>${esc(n)}</option>`).join(""); mc.value = cfg.mainChar || ""; }
+  fillFollow(mcNames);
   $("#youPick").innerHTML = all.size ? `${[...all.values()].sort((a, b) => a.localeCompare(b)).map(n =>
     `<button type="button" class="youchip${shown(n) ? " on" : ""}" data-you="${esc(n)}" aria-pressed="${shown(n)}" title="${shown(n) ? "Hide" : "Show"} ${esc(n)} here">${esc(n)}</button>`).join("")}` : `<span class="note">Your characters show here once the page knows where they are (EVE login or chat logs).</span>`;
   const rows = presences().filter(p => shown(p.name)).map(p => {
@@ -2285,7 +2299,7 @@ $("#intelChannels").addEventListener("change", () => { ls.set("intelChannels", $
 addEventListener("storage", e => { if (e.key === "intelChannels" && e.newValue != null) { $("#intelChannels").value = e.newValue; if (intel.reading) startIntel(); } });
 
 /* ---------- settings ---------- */
-const SETTINGS_DEFAULT = { alRange: "1", alFrom: "you", alSound: true, alDesktop: false, alSpeak: false, alKills: false, alBig: true, follow: false, locEsi: true, killCap: "1000", intelFilter: "all", showRats: true, showSov: true, alSov: true, watch: "", alWatch: true, alTimers: true, relaySend: false, relayRecv: false, relayEvery: "60", relayAll: false, relayPush: false, relayCode: "", ssoClient: "", stdEsi: true, shipAware: true, routeFlag: "shortest", avCamps: true, avKills: true, avIntel: true, alNotif: true, alNotifWarn: true, showWh: true, friends: "", enemies: "", hideFriendly: false, youHide: [], mapLayout: "eve", useBridges: false, mainChar: "", homeSys: "", alLocalTalk: true, alWh: true, lwVoice: true };
+const SETTINGS_DEFAULT = { alRange: "1", alFrom: "you", alSound: true, alDesktop: false, alSpeak: false, alKills: false, alBig: true, follow: false, locEsi: true, killCap: "1000", intelFilter: "all", showRats: true, showSov: true, alSov: true, watch: "", alWatch: true, alTimers: true, relaySend: false, relayRecv: false, relayEvery: "60", relayAll: false, relayPush: false, relayCode: "", ssoClient: "", stdEsi: true, shipAware: true, routeFlag: "shortest", avCamps: true, avKills: true, avIntel: true, alNotif: true, alNotifWarn: true, showWh: true, friends: "", enemies: "", hideFriendly: false, youHide: [], mapLayout: "eve", useBridges: false, mainChar: "", followWho: "", homeSys: "", alLocalTalk: true, alWh: true, lwVoice: true };
 let cfg;
 try { cfg = { ...SETTINGS_DEFAULT, ...JSON.parse(ls.get("settings", "{}")) }; } catch { cfg = { ...SETTINGS_DEFAULT }; }
 if (ls.get("settings", null) == null && ls.get("intelAlert", null) != null) cfg.alRange = ls.get("intelAlert"); // older version's setting
@@ -2321,7 +2335,7 @@ addEventListener("storage", e => {
 function onSetting(k) {
   unlockAudio();
   if (k === "alDesktop" && cfg.alDesktop) enableDesktop();
-  if (k === "follow") { checkFollow(); renderIntel(); }
+  if (k === "follow" || k === "followWho") { syncFollow(); checkFollow(); renderIntel(); }
   if (k === "showWh") loadWormholes().then(renderAll);
   if (k === "friends" || k === "enemies") resolveStandings().then(renderAll);
   if (k === "hideFriendly") renderFeed();
@@ -3066,6 +3080,14 @@ function lwHostile(d) {
 }
 window.ongridApp?.onLocalHostile?.(d => { try { lwHostile(d || {}); } catch {} });
 window.ongridApp?.onLocalClear?.(() => { state.lwHit = null; mapDirty = true; try { renderMap(); renderSummary(); } catch {} });
+
+// the Gate map's own "Map follows" picker: Map stays put, your main character, or one of your characters
+$("#mapFollow").addEventListener("change", e => {
+  const v = e.target.value;
+  cfg.follow = v !== "off"; if (v !== "off") cfg.followWho = v;
+  $("#follow").checked = cfg.follow; saveCfg(); syncFollow(); checkFollow(); renderIntel();
+});
+syncFollow();
 // the overlay switches in Alerts and settings (Windows app only)
 if (window.ongridApp?.overlayState) {
   $("#ovSet").hidden = false;
@@ -3195,9 +3217,29 @@ async function alertDistAsync(id) {
   if ([...state.systems.values()].some(s => s.name.toUpperCase() === me.system.toUpperCase())) return null;
   return await routeTo(me.system, id).p;
 }
+// who the map follows: a chosen character (Map follows), or else your main character / whoever moved last (youNow)
+function followed() {
+  if (!cfg.followWho) return youNow();
+  return presences().find(p => p.name.toLowerCase() === cfg.followWho.toLowerCase()) || null; // offline or unknown: the map stays
+}
+function fillFollow(names) {
+  if (cfg.followWho && !names.some(n => n.toLowerCase() === cfg.followWho.toLowerCase())) names = [...names, cfg.followWho];
+  const key = names.join("|");
+  for (const [id, first] of [["followWho", "My main character (or whoever moved last)"], ["mapFollow", null]]) {
+    const el = document.getElementById(id); if (!el) continue;
+    if (el.dataset.list !== key) { el.dataset.list = key;
+      el.innerHTML = (first ? `<option value="">${first}</option>` : `<option value="off">Map stays put</option><option value="">Follows: main</option>`) + names.map(n => `<option value="${esc(n)}">${first ? "" : "Follows: "}${esc(n)}</option>`).join(""); }
+  }
+  syncFollow();
+}
+function syncFollow() {
+  const fw = document.getElementById("followWho"), mf = document.getElementById("mapFollow");
+  if (fw && document.activeElement !== fw) fw.value = cfg.followWho || "";
+  if (mf && document.activeElement !== mf) mf.value = cfg.follow ? (cfg.followWho || "") : "off";
+}
 function checkFollow() {
   if (!cfg.follow || state.pinned) return; // a tab opened for one system stays on it
-  const me = youNow(); if (!me) return;
+  const me = followed(); if (!me) return;
   const name = me.system.toUpperCase();
   if (state.target === name) return;
   $("#origin").value = name; ls.set("origin", name);
@@ -3603,7 +3645,7 @@ function killStruct(k) { const g = groupInfo[typeGroup[k.ship]]; return g && [65
 $("#sovLegend").hidden = !cfg.showSov;
 
 /* ---------- watched systems (anywhere, on or off the map) ---------- */
-const APP_VERSION = "2.99";
+const APP_VERSION = "3.00";
 // a window left open (an app box window, a pinned tab) would keep running an old copy of the page after an update:
 // every 10 minutes, look at the live page's version; if it's newer, reload while the window isn't being looked at,
 // or show a small bar with a Reload button
