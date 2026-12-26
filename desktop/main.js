@@ -16,7 +16,7 @@ const FRESH = { extraHeaders: "Cache-Control: no-cache\nPragma: no-cache\n" };
 const LOGIN_HOST = "login.eveonline.com";
 const ICON = path.join(__dirname, "icon.png");
 
-let win = null, tray = null, quitting = false;
+let win = null, tray = null, quitting = false, localWatch = null;
 const RELEASES = "https://github.com/OnGrid07/OnGrid/releases/latest";
 const isPortable = !!process.env.PORTABLE_EXECUTABLE_DIR; // the single-file version can't replace itself
 let update = { state: "idle", version: null, error: null };
@@ -124,7 +124,7 @@ function setLauncherSize(v) {
   const [x, y] = launcher.getPosition(); prefs.launcherPos = { x, y }; savePrefs();
 }
 function showLauncher() { if (!launcher) createLauncher(); launcher.show(); launcher.focus(); }
-function sendOpenIds() { if (launcher && !launcher.isDestroyed()) launcher.webContents.send("launcher:open-ids", [...boxWins.keys()]); }
+function sendOpenIds() { if (launcher && !launcher.isDestroyed()) launcher.webContents.send("launcher:open-ids", [...boxWins.keys(), ...(localWatch?.isOpen() ? ["localWatch"] : [])]); }
 function saveBoxBounds(id, bw) { const max = bw.isMaximized(); prefs.boxBounds = { ...(prefs.boxBounds || {}), [id]: { ...(max ? bw.getNormalBounds() : bw.getBounds()), max } }; }
 function openBox(id, quiet) { // quiet: reopened after a restart, so don't take the focus away from the game
   if (!BOX_SIZE[id]) return;
@@ -151,6 +151,7 @@ function openBox(id, quiet) { // quiet: reopened after a restart, so don't take 
 // a symbol on the ring opens its box, or closes it if its window is already open
 ipcMain.on("launcher:open", (e, id) => {
   if (e.sender !== launcher?.webContents) return;
+  if (id === "localWatch") { localWatch?.open(); return; } // a second click brings it to the front: a stray click must not end the watching
   const w = boxWins.get(id);
   if (w && !w.isDestroyed()) w.close(); else openBox(id);
 });
@@ -211,9 +212,10 @@ function setupUpdates() {
     // OnGrid usually runs in the tray and is never quit, so don't wait for a quit: install once no OnGrid window has
     // been in front for a minute, then start again (the install is silent and takes a few seconds)
     if (Date.now() - startedAt < 3 * 60e3) { setTimeout(installNow, 3e3); return; } // found while starting up: update right away
+    // (and never while Local Watch is watching: a restart would end it)
     let idle = 0;
     clearInterval(installTimer);
-    installTimer = setInterval(() => { idle = BrowserWindow.getFocusedWindow() ? 0 : idle + 1; if (idle >= 2) installNow(); }, 30e3);
+    installTimer = setInterval(() => { idle = BrowserWindow.getFocusedWindow() || localWatch?.isWatching() ? 0 : idle + 1; if (idle >= 2) installNow(); }, 30e3);
   });
   autoUpdater.on("error", e => { if (manualCheck) { manualCheck = false; notify("OnGrid couldn't check for updates", String(e?.message || e).slice(0, 160)); } update.state = "error"; update.error = String(e?.message || e).slice(0, 120); refreshTray(); });
   const check = async () => {
@@ -229,7 +231,7 @@ function setupUpdates() {
 let installTimer = null, manualCheck = false;
 function installNow() { // silent install, then OnGrid starts again with the same box windows open
   clearInterval(installTimer); quitting = true;
-  prefs.reopen = { boxes: [...boxWins.keys()], launcher: !!launcher?.isVisible(), full: !!win?.isVisible(), at: Date.now() }; savePrefs();
+  prefs.reopen = { boxes: [...boxWins.keys()], localWatch: !!localWatch?.isOpen(), launcher: !!launcher?.isVisible(), full: !!win?.isVisible(), at: Date.now() }; savePrefs();
   autoUpdater.quitAndInstall(true, true);
 }
 function newer(a, b) { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
@@ -405,6 +407,11 @@ jabHandle("read", id => jabber.read(String(id || "")));
 jabHandle("history", id => jabber.history(String(id || "")));
 jabHandle("clearPings", () => jabber.clearPings());
 
+/* ---------- Local Watch: phone alerts when a pilot enters Local (localwatch.js) ---------- */
+localWatch = require("./localwatch")({ dataDir: path.join(app.getPath("userData"), "localwatch"),
+  changed: () => { sendOpenIds(); if (!quitting) saveSession(); },
+  failed: () => { if (!quitting) notify("Local Watch stopped", "It closed by itself, so it is not watching Local. Open it again from the launcher."); } });
+
 // only for automated tests of the overlays (not used in normal running)
 if (process.env.ONGRID_TEST) global.__ongridTest = {
   unlock: v => setOverlays({ unlocked: !!v }),
@@ -464,6 +471,7 @@ app.whenReady().then(() => {
   createWindow(again ? !!again.full : !prefs.launcher); // the full page always runs (hidden if it wasn't open) so alerts and the tray keep working
   if (again ? again.launcher !== false && (prefs.launcher || again.launcher) : prefs.launcher) createLauncher(!!fresh);
   if (again) for (const id of again.boxes || []) openBox(id, true);
+  if (again?.localWatch) localWatch.open(); // it opens ready, but you press Start watching yourself
   if (again && !again.full && !again.launcher && !(again.boxes || []).length) prefs.launcher ? showLauncher() : show(); // nothing was showing: don't start invisible
   win.on("session-end", saveSession); // Windows logging off or shutting down
   setupOverlays();
@@ -479,10 +487,10 @@ function saveSession() {
   for (const [id, bw] of boxWins) if (!bw.isDestroyed()) saveBoxBounds(id, bw);
   if (win && !win.isDestroyed()) { prefs.maximized = win.isMaximized(); prefs.bounds = win.isMaximized() ? win.getNormalBounds() : win.getBounds(); }
   if (launcher && !launcher.isDestroyed()) { const [x, y] = launcher.getPosition(); prefs.launcherPos = { x, y }; }
-  prefs.session = { boxes: [...boxWins.keys()].filter(id => !boxWins.get(id).isDestroyed()), full: !!(win && !win.isDestroyed() && win.isVisible()),
+  prefs.session = { boxes: [...boxWins.keys()].filter(id => !boxWins.get(id).isDestroyed()), localWatch: !!localWatch?.isOpen(), full: !!(win && !win.isDestroyed() && win.isVisible()),
     launcher: !!(launcher && !launcher.isDestroyed() && launcher.isVisible()), savedAt: Date.now() };
   savePrefs();
 }
 setInterval(saveSession, 30e3);
-app.on("before-quit", () => { saveSession(); sessionFrozen = true; quitting = true; }); // closing windows after this doesn't count
+app.on("before-quit", () => { saveSession(); sessionFrozen = true; quitting = true; localWatch?.close(); }); // closing windows after this doesn't count
 app.on("window-all-closed", () => { if (quitting) app.quit(); });
