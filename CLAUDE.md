@@ -11,6 +11,7 @@ OnGrid is an intel tool for EVE Online. Everything ships from this repo.
     - The HUDs and the mini map only take data from the full page window.
   - Never read game memory, inject into the client or automate input: that's against CCP's rules.
   - The ring and its symbols are original artwork. Don't copy another franchise's or app's art into it.
+  - Local Watch (`localwatch.js` runs `localwatch/LocalWatch.ps1`): alerts go to ntfy, Telegram and/or Discord (ticked under Send alerts to; the Telegram token and Discord webhook are DPAPI-protected). It tells the app `hostile {names, colors}` and `clear` on stdout; the app sends `lw:hostile` / `lw:clear` to every page window, and the page speaks a warning, alerts (`lw…` keys, never to the phone relay) and rings your system (`state.lwHit`, 10 minutes, `cfg.lwVoice`).
   - Jabber (`jabber.js`, `@xmpp/client`, loaded with `import()` because it's ESM): the app holds the connection; page windows talk to it only through `window.ongridApp.jabber` and get messages as `jab:ev` events.
     - The password is encrypted with `safeStorage` in the app's prefs (memory only if Windows can't protect it). It never goes to the page, localStorage, backups, the phone relay or anywhere but the Jabber server.
     - It is only sent over TLS with a valid certificate (the `credentials` hook refuses an unencrypted stream). Don't add a way to skip either check.

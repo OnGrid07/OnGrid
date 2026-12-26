@@ -410,7 +410,10 @@ jabHandle("clearPings", () => jabber.clearPings());
 /* ---------- Local Watch: phone alerts when a pilot enters Local (localwatch.js) ---------- */
 localWatch = require("./localwatch")({ dataDir: path.join(app.getPath("userData"), "localwatch"),
   changed: () => { sendOpenIds(); if (!quitting) saveSession(); },
-  failed: () => { if (!quitting) notify("Local Watch stopped", "It closed by itself, so it is not watching Local. Open it again from the launcher."); } });
+  failed: () => { if (!quitting) notify("Local Watch stopped", "It closed by itself, so it is not watching Local. Open it again from the launcher."); },
+  // the page speaks a warning and rings your system on the map (every page window gets it; the main one does the warning)
+  hostile: d => { for (const w of [win, ...boxWins.values()]) if (w && !w.isDestroyed()) w.webContents.send("lw:hostile", d); },
+  clear: () => { for (const w of [win, ...boxWins.values()]) if (w && !w.isDestroyed()) w.webContents.send("lw:clear"); } });
 
 // only for automated tests of the overlays (not used in normal running)
 if (process.env.ONGRID_TEST) global.__ongridTest = {

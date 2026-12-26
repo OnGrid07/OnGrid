@@ -6,17 +6,19 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\LocalWatchCore.ps1"
 . "$PSScriptRoot\QrCode.ps1"
 . "$PSScriptRoot\Telegram.ps1"
+. "$PSScriptRoot\Discord.ps1"
 [LocalWatch.Native]::UseRealPixels()
 [System.Windows.Forms.Application]::EnableVisualStyles()
+if ($Hosted) { try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { } } # pilot names reach OnGrid intact
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 if (-not $DataDir) { $DataDir = $PSScriptRoot }
 $null = [IO.Directory]::CreateDirectory($DataDir)
 $script:SettingsPath = Join-Path $DataDir 'settings.json'
-$script:Settings = [pscustomobject]@{ Topic = ''; Region = $null; Ignore = @(); SendNames = $true; BlindAlert = $true; SiteRegion = $null; SiteAlerts = $true; StallMinutes = 3; TelegramToken = ''; TelegramChat = ''; UseNtfy = $true; UseTelegram = $true }
+$script:Settings = [pscustomobject]@{ Topic = ''; Region = $null; Ignore = @(); SendNames = $true; BlindAlert = $true; SiteRegion = $null; SiteAlerts = $true; StallMinutes = 3; TelegramToken = ''; TelegramChat = ''; UseNtfy = $true; UseTelegram = $true; DiscordHook = ''; UseDiscord = $true }
 if (Test-Path $script:SettingsPath) {
     $saved = Get-Content $script:SettingsPath -Raw | ConvertFrom-Json
-    foreach ($p in 'Topic', 'Region', 'Ignore', 'SendNames', 'BlindAlert', 'SiteRegion', 'SiteAlerts', 'StallMinutes', 'TelegramToken', 'TelegramChat', 'UseNtfy', 'UseTelegram') { if ($null -ne $saved.$p) { $script:Settings.$p = $saved.$p } }
+    foreach ($p in 'Topic', 'Region', 'Ignore', 'SendNames', 'BlindAlert', 'SiteRegion', 'SiteAlerts', 'StallMinutes', 'TelegramToken', 'TelegramChat', 'UseNtfy', 'UseTelegram', 'DiscordHook', 'UseDiscord') { if ($null -ne $saved.$p) { $script:Settings.$p = $saved.$p } }
 }
 function Save-Settings { if (-not $SmokeTest) { $script:Settings | ConvertTo-Json | Set-Content $script:SettingsPath -Encoding UTF8 } }
 if (-not $script:Settings.Topic) {
@@ -32,8 +34,9 @@ $script:Site = New-Object LocalWatch.SiteTracker
 $script:Http = New-Object System.Net.Http.HttpClient
 $script:Http.Timeout = [TimeSpan]::FromSeconds(8)
 $script:TgToken = Unprotect-Token $script:Settings.TelegramToken
+$script:DcHook = Unprotect-Token $script:Settings.DiscordHook
 # Each service has its own queue, so one that fails cannot hold up the other.
-$script:Channels = @(foreach ($n in 'ntfy', 'Telegram') { [pscustomobject]@{ Name = $n; Outbox = New-Object System.Collections.ArrayList; Sending = $null; Problem = '' } })
+$script:Channels = @(foreach ($n in 'ntfy', 'Telegram', 'Discord') { [pscustomobject]@{ Name = $n; Outbox = New-Object System.Collections.ArrayList; Sending = $null; Problem = '' } })
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = 'Local Watch'
@@ -48,18 +51,20 @@ function Add-Control($Type, $Text, $X, $Y, $W, $H) {
     $form.Controls.Add($c)
     $c
 }
-$null = Add-Control Label 'ntfy topic (subscribe to it in the ntfy app):' 12 12 270 18
-# which messaging services the alerts go to: ntfy, Telegram, or both
-$null = Add-Control Label 'Send alerts to:' 290 12 92 18
-$ntfyCheck = Add-Control CheckBox 'ntfy' 384 9 60 22
+# which messaging services the alerts go to: any of ntfy, Telegram and Discord
+$null = Add-Control Label 'Send alerts to:' 12 12 92 18
+$ntfyCheck = Add-Control CheckBox 'ntfy' 106 9 58 22
 $ntfyCheck.Checked = [bool]$script:Settings.UseNtfy
-$tgCheck = Add-Control CheckBox 'Telegram' 448 9 100 22
+$tgCheck = Add-Control CheckBox 'Telegram' 166 9 86 22
 $tgCheck.Checked = [bool]$script:Settings.UseTelegram
-$topicBox = Add-Control TextBox $script:Settings.Topic 12 32 190 24
+$dcCheck = Add-Control CheckBox 'Discord' 254 9 80 22
+$dcCheck.Checked = [bool]$script:Settings.UseDiscord
+$topicBox = Add-Control TextBox $script:Settings.Topic 12 32 150 24 # the ntfy topic to subscribe to in the ntfy app
 $topicBox.ReadOnly = $true
-$linkBtn = Add-Control Button 'Link ntfy (QR)' 208 30 106 28
-$tgBtn = Add-Control Button 'Link Telegram' 320 30 116 28
-$testBtn = Add-Control Button 'Test phone' 442 30 106 28
+$linkBtn = Add-Control Button 'Link ntfy (QR)' 168 30 100 28
+$tgBtn = Add-Control Button 'Link Telegram' 272 30 100 28
+$dcBtn = Add-Control Button 'Link Discord' 376 30 90 28
+$testBtn = Add-Control Button 'Test phone' 470 30 78 28
 $pickBtn = Add-Control Button 'Pick Local list area' 12 68 170 32
 $startBtn = Add-Control Button 'Start watching' 192 68 170 32
 $resetBtn = Add-Control Button 'Everyone here is OK' 372 68 176 32
@@ -108,8 +113,13 @@ function Set-DarkLook($Window) {
 function Set-Status($Text, $Color) { $status.Text = $Text; $status.ForeColor = Get-Ink $Color }
 
 function Test-TelegramLinked { [bool]($script:TgToken -and $script:Settings.TelegramChat) }
-# a service gets alerts when it's ticked under Send alerts to (and, for Telegram, once it's linked)
-function Get-ActiveChannels { @($script:Channels | Where-Object { if ($_.Name -eq 'ntfy') { [bool]$script:Settings.UseNtfy } else { [bool]$script:Settings.UseTelegram -and (Test-TelegramLinked) } }) }
+# a service gets alerts when it's ticked under Send alerts to (and, for Telegram and Discord, once it's linked)
+function Get-ActiveChannels { @($script:Channels | Where-Object { switch ($_.Name) { 'ntfy' { [bool]$script:Settings.UseNtfy } 'Telegram' { [bool]$script:Settings.UseTelegram -and (Test-TelegramLinked) } default { [bool]$script:Settings.UseDiscord -and (Test-DiscordLinked) } } }) }
+function Reset-DiscordChannel {
+    $ch = $script:Channels[2]
+    $ch.Outbox.Clear(); $ch.Sending = $null; $ch.Problem = ''
+    Update-Channels
+}
 function Reset-TelegramChannel {
     $ch = $script:Channels[1]
     $ch.Outbox.Clear(); $ch.Sending = $null; $ch.Problem = ''
@@ -118,10 +128,11 @@ function Reset-TelegramChannel {
 # The title bar shows a phone problem until the next alert gets through.
 function Update-Channels {
     $tgBtn.Text = if (Test-TelegramLinked) { 'Telegram: linked' } else { 'Link Telegram' }
+    $dcBtn.Text = if (Test-DiscordLinked) { 'Discord: linked' } else { 'Link Discord' }
     $active = @(Get-ActiveChannels)
     $bad = @($active | Where-Object { $_.Problem })
     $why = @($bad | ForEach-Object { "$($_.Name) $($_.Problem)" }) -join '; '
-    $form.Text = if (-not $active.Count) { $(if ($script:Settings.UseTelegram -and -not $script:Settings.UseNtfy) { 'Local Watch - NO PHONE ALERTS: link Telegram, or tick ntfy' } else { 'Local Watch - NO PHONE ALERTS: tick ntfy or Telegram under Send alerts to' }) }
+    $form.Text = if (-not $active.Count) { $(if ($script:Settings.UseTelegram -or $script:Settings.UseDiscord) { 'Local Watch - NO PHONE ALERTS: link the services you ticked, or tick ntfy' } else { 'Local Watch - NO PHONE ALERTS: tick ntfy, Telegram or Discord under Send alerts to' }) }
         elseif (-not $bad.Count) { 'Local Watch' } elseif ($bad.Count -eq $active.Count) { "Local Watch - PHONE ALERTS NOT WORKING: $why" } else { "Local Watch - $why" }
     $linkBtn.Enabled = [bool]$script:Settings.UseNtfy; $topicBox.Enabled = [bool]$script:Settings.UseNtfy
 }
@@ -155,6 +166,13 @@ function Get-SendProblem($Name, $Task) {
         # ntfy allows 250 free messages a day per internet connection.
         if ($code -eq 429 -and $reply -match '"code":42908\b') { $p.Text = 'daily limit used up'; $p.Final = $true }
         elseif ($code -eq 429) { $p.Text = 'says too many messages at once' }
+    } elseif ($Name -eq 'Discord') {
+        if ($code -in 401, 403, 404) { $p.Text = 'webhook no longer works (deleted?), link it again'; $p.Final = $true }
+        elseif ($code -eq 400) { $p.Text = 'refused the message' ; $p.Final = $true }
+        elseif ($code -eq 429) {
+            $p.Text = 'says too many messages at once'
+            if ($reply -match '"retry_after":\s*([\d.]+)') { $p.Wait = [Math]::Min(60, [int][Math]::Ceiling([double]$Matches[1]) + 1) }
+        }
     } else {
         if ($code -in 401, 404) { $p.Text = 'token no longer works, link it again'; $p.Final = $true }
         elseif ($code -eq 403) { $p.Text = 'bot is blocked, unblock it in Telegram'; $p.Final = $true }
@@ -195,7 +213,7 @@ function Step-Channel($ch) {
     if ($ch.Outbox.Count -eq 0 -or $ch.Outbox[0].NotBefore -gt [DateTime]::Now) { return }
     $next = $ch.Outbox[0]; $ch.Outbox.RemoveAt(0)
     $next.Tries++
-    $task = if ($ch.Name -eq 'ntfy') { Start-NtfyAlert $next } else { Start-TelegramAlert $next }
+    $task = switch ($ch.Name) { 'ntfy' { Start-NtfyAlert $next } 'Telegram' { Start-TelegramAlert $next } default { Start-DiscordAlert $next } }
     $ch.Sending = [pscustomobject]@{ Task = $task; Item = $next }
 }
 function Get-Region($r = $script:Settings.Region) {
@@ -244,6 +262,13 @@ function Step-Site {
     else { Set-SiteLabel 'Waves: no wave panel readable right now' 'DarkOrange' }
 }
 # Tells OnGrid whether Local Watch is guarding, so it does not restart itself for an update meanwhile.
+# OnGrid speaks a warning and rings your system on its map; it hears this as one line: hostile {json}
+function Send-HostHostile($Arrived) {
+    if (-not $Hosted) { return }
+    $msg = @{ names = @($Arrived | ForEach-Object { [string]$_.Name }); colors = @($Arrived | ForEach-Object { [string]$_.Color }) } | ConvertTo-Json -Compress
+    try { [Console]::Out.WriteLine("hostile $msg"); [Console]::Out.Flush() } catch { }
+}
+function Send-HostClear { if ($Hosted) { try { [Console]::Out.WriteLine('clear'); [Console]::Out.Flush() } catch { } } }
 function Send-HostState {
     if (-not $Hosted) { return }
     try { [Console]::Out.WriteLine($(if ($script:Watching) { 'watching' } else { 'stopped' })); [Console]::Out.Flush() } catch { }
@@ -268,6 +293,7 @@ function Step-Watch {
         [System.Media.SystemSounds]::Exclamation.Play()
         $body = if ($namesCheck.Checked) { $who } else { @($arrived | Group-Object Color | ForEach-Object { "$($_.Count) $($_.Name)" }) -join ', ' }
         Add-Alert 'New in Local' $body
+        Send-HostHostile $arrived
     }
     if ($script:Detector.Blind) {
         Set-Status 'CANNOT SEE LOCAL. Uncover the list or pick the area again.' 'Red'
@@ -369,10 +395,10 @@ $startBtn.Add_Click({
     Send-HostState
     Write-Log 'Started'
 })
-$resetBtn.Add_Click({ $script:Detector.Reset(); Write-Log 'Accepted everyone in Local' })
+$resetBtn.Add_Click({ $script:Detector.Reset(); Write-Log 'Accepted everyone in Local'; Send-HostClear })
 # ticking or unticking a service: save it, and drop anything still waiting to go to a service that's now off
 function Set-Service($Name, [bool]$On) {
-    if ($Name -eq 'ntfy') { $script:Settings.UseNtfy = $On } else { $script:Settings.UseTelegram = $On }
+    switch ($Name) { 'ntfy' { $script:Settings.UseNtfy = $On } 'Telegram' { $script:Settings.UseTelegram = $On } default { $script:Settings.UseDiscord = $On } }
     Save-Settings
     $ch = @($script:Channels | Where-Object { $_.Name -eq $Name })[0]
     if (-not $On) { $ch.Outbox.Clear(); $ch.Sending = $null; $ch.Problem = '' }
@@ -381,6 +407,10 @@ function Set-Service($Name, [bool]$On) {
 }
 $ntfyCheck.Add_CheckedChanged({ Set-Service 'ntfy' $ntfyCheck.Checked })
 $tgCheck.Add_CheckedChanged({ Set-Service 'Telegram' $tgCheck.Checked })
+$dcCheck.Add_CheckedChanged({ Set-Service 'Discord' $dcCheck.Checked })
+$dcBtn.Add_Click({ $w = New-DiscordWindow; Set-DarkLook $w; $null = $w.ShowDialog($form); $w.Dispose()
+    if ((Test-DiscordLinked) -and -not $dcCheck.Checked) { $dcCheck.Checked = $true } # just linked: send to it
+    Update-Channels })
 $testBtn.Add_Click({ Write-Log 'Sending test'; Add-Alert 'Local Watch test' 'If this made a sound, alerts work.' })
 $applyIgnore = {
     $list = @($ignoreBox.Lines | ForEach-Object { $_.Trim() } | Where-Object { $_ })

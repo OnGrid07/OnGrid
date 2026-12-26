@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  OnGrid (formerly Local Intel), version 2.98
+  OnGrid (formerly Local Intel), version 2.99
   MAINTAINERS: with every change, bump APP_VERSION in the script and update the About window
   (#about: the instructions and the version history) so it describes the page as it now is.
 -->
@@ -147,6 +147,9 @@ tr:hover td { background: #141d27; }
 @media (prefers-reduced-motion: no-preference) { #tripMap .campring.pulse { animation: camppulse 1.3s ease-out infinite; transform-box: fill-box; transform-origin: center; } }
 @keyframes camppulse { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(2); } }
 @media (prefers-reduced-motion: no-preference) { #map .intelring.live { animation: ping 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; } }
+#map .lwring { fill: none; stroke: var(--hot); stroke-width: 3.5; }
+#map .lwlbl { fill: var(--hot); font-size: 11px; font-weight: 700; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+@media (prefers-reduced-motion: no-preference) { #map .lwring.live { animation: ping 1.1s ease-out infinite; transform-box: fill-box; transform-origin: center; } }
 @keyframes ping { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(2.2); } }
 .settings-unused { cursor: pointer; font: 600 13px var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); list-style: none; }
 /* the app's title bar (Window Controls Overlay): title on the left, ⋮ next to Windows' own buttons */
@@ -630,6 +633,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
         <span><i style="background:#2a3542"></i>quiet</span>
         <span><i style="background:none;border:2px solid var(--intel)"></i>reported in intel, last 15 min (n) = reported pilots</span>
         <span><i style="background:none;border:1.5px dashed var(--fg)"></i>you</span>
+        <span><i style="background:none;border:2.5px solid var(--hot)"></i>LOCAL +n = Local Watch saw hostiles come into your Local</span>
         <span id="ratLegend"><i style="background:radial-gradient(#57c47a,transparent)"></i>green glow = NPC kills, last hour (ratting)</span>
         <span>size = ship jumps, last hour</span>
         <span style="color:var(--hot)">CAMP</span><span style="color:var(--warm)">big ships</span><span style="color:var(--accent)">TH / TU wormhole</span><span><svg width="22" height="8" style="vertical-align:middle"><line x1="1" y1="4" x2="21" y2="4" stroke="#57c47a" stroke-width="1.6" stroke-dasharray="6 5"/></svg> <span style="color:#57c47a">JB</span> jump bridge</span>
@@ -820,6 +824,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
         <label><input type="checkbox" id="alDesktop"> Show desktop pop-ups</label>
         <label><input type="checkbox" id="alSpeak"> Read alerts out loud</label>
         <label><input type="checkbox" id="alKills"> Also alert on new kills and gate camps in range</label>
+        <label><input type="checkbox" id="lwVoice"> Windows app: a spoken warning and a red ring on my system when Local Watch sees a hostile come into Local</label>
         <label><input type="checkbox" id="alLocalTalk"> Alert when someone who isn't blue talks in Local where one of my characters is</label>
         <label><input type="checkbox" id="alWh"> Alert on a new Thera or Turnur connection within my alert range (at least 2 jumps)</label>
         <label><input type="checkbox" id="alBig"> Always alert on capitals, dictors, HICs and Black Ops anywhere on the map</label>
@@ -953,7 +958,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 <dialog class="about" id="about" aria-labelledby="aboutTitle">
   <div class="abouthead">
     <h2 id="aboutTitle">OnGrid</h2>
-    <span class="ver" id="aboutVer">Version 2.98</span>
+    <span class="ver" id="aboutVer">Version 2.99</span>
     <button type="button" id="aboutClose">Close</button>
   </div>
   <div class="aboutbody">
@@ -1028,8 +1033,9 @@ footer { font: 11px var(--mono); color: var(--muted); }
       <li><b>Loot tracker</b> (app 1.7 and later): the crate symbol on the ring. Press <b>Connect game logs folder</b> once and pick <code>Documents\EVE\logs\Gamelogs</code> (next to the Chatlogs folder); the app opens it by itself after that. Every bounty is counted the moment you kill the rat, without waiting for the 20-minute payout, for all your characters logged in at once. A session starts by itself with your first bounty or loot paste (or press <b>Start</b>); <b>Pause</b> stops the clock and the counting, <b>Resume</b> carries on, and <b>New session</b> clears it. For loot, select the items in your cargo hold or a wreck, press Ctrl+C, then paste them into the Loot box: they're priced at EVE's estimated value (the same as the game's Est. price) and added up; click a paste to see its items, or × to remove it. Bounties are shown after each pilot's corp tax, looked up by itself; type a number in <b>Tax on bounties</b> to use your own percentage instead. <b>ESS payouts</b> (your share of the ESS bank, paid into your wallet) are added too: they aren't in the game logs, so OnGrid reads them from the wallet of each character you're logged in with under <b>EVE login</b> (press <b>Allow new features</b> there once so it may read the wallet). With several alts ratting, log each of them in under EVE login (and press Allow new features once): every logged-in character's wallet is read, and each pilot in the list shows its ESS, when its wallet was last read, or why it can't be read (not logged in, permission missing, or its login needs renewing). CCP updates each wallet on its own clock, up to an hour late, so one alt's payout can show up well after another's; <b>Check wallets now</b> reads them straight away. <b>Earnings by character</b> shows what each logged-in character was paid in bounties and ESS, read from their wallets (after corp tax), for today (<b>Day</b>) or the last 7, 30 or 365 days (<b>Week</b>, <b>Month</b>, <b>Year</b>), with a total for all characters. CCP keeps about 30 days of wallet history, so the first read brings in the last 30 days; OnGrid keeps every day after that (in your backups too), so the year fills up as you go. A payout counts for the session it arrives in, and a payout that arrives up to 3 hours after a session ended (before the next one started) still counts for that session in Past sessions. <b>ISK per hour</b> is bounties after tax plus ESS payouts plus loot, divided by the time the session has run (pauses left out). The <b>loot HUD</b> over the game shows total ISK, ISK per hour, bounties and loot while a session runs; turn it on or off in <b>Overlays over the game</b> (the ⋮ in the Loot tracker window) or the tray menu. <b>Past sessions</b>: pressing <b>New session</b> keeps the finished session in the history. Pick two dates (or press <b>7 days</b> or <b>30 days</b>) to add up every session between them: total ISK, time, ISK per hour, and bounties, ESS and loot. Each day is listed with its total; click a day to see its sessions, and × deletes one. The history is in your backups.</li>
       <li><b>Local Watch</b> (app 1.9 and later): the phone symbol on the ring. It reads your Local member list off the screen about once a second and sends an alert to your phone when a <b>grey, orange, yellow or red</b> pilot comes into the system. Green, blue and purple pilots, and a pilot with no colored box (your own character), don't alert. It only looks at the screen: it never touches the game client and never clicks or types in EVE.
         <ul>
-          <li><b>Link your phone</b>: under <b>Send alerts to</b> at the top, tick the messaging services you want: <b>ntfy</b>, <b>Telegram</b> or both (app 1.9.1 and later). For ntfy, install the free ntfy app, press <b>Link ntfy (QR)</b> and scan the code. For Telegram, press <b>Link Telegram</b> and follow the steps (it's ticked by itself once linked). Only ticked services get alerts; if none can, the window's title says NO PHONE ALERTS. Press <b>Test phone</b> to check the sound. Alerts go through ntfy.sh (250 free messages a day) and Telegram, not through OnGrid's encrypted phone relay; untick <b>Include pilot names in the alert</b> to leave the names out.</li>
+          <li><b>Link your phone</b>: under <b>Send alerts to</b> at the top, tick the messaging services you want: <b>ntfy</b>, <b>Telegram</b>, <b>Discord</b>, or any mix (app 1.9.1 and later; Discord from 1.9.2). For ntfy, install the free ntfy app, press <b>Link ntfy (QR)</b> and scan the code. For Telegram, press <b>Link Telegram</b> and follow the steps. For Discord, make a webhook in the channel where alerts should go (channel settings, Integrations, Webhooks, New Webhook, Copy Webhook URL; a private server just for you works well), press <b>Link Discord</b>, paste it and press Link: a test message arrives in that channel, and you turn on that channel's notifications in the Discord app on your phone. Telegram and Discord are ticked by themselves once linked; the webhook address is kept protected on your PC, like the Telegram token. Only ticked services get alerts; if none can, the window's title says NO PHONE ALERTS. Press <b>Test phone</b> to check the sound. Alerts go through ntfy.sh (250 free messages a day) and Telegram, not through OnGrid's encrypted phone relay; untick <b>Include pilot names in the alert</b> to leave the names out.</li>
           <li><b>Set it up</b>: run EVE windowed or in fixed-window mode and make the Local member list tall. Press <b>Pick Local list area</b> and drag around the names and the colored boxes to their left, with a little space left of the boxes. Check that the names and colors it shows are right, then press <b>Start watching</b>. Everyone already in Local counts as known. After you change system, press <b>Everyone here is OK</b>.</li>
+          <li><b>In OnGrid too</b>: when Local Watch sees a grey, orange, yellow or red pilot come in, OnGrid speaks a warning ("Warning! 2 hostiles in local, 1 red, 1 grey, Amamake."), raises the alert (sound, banner over the game, pop-up), puts a red pulsing ring with <b>LOCAL +n</b> on your system on the map for 10 minutes, and the intel HUD shows danger HIGH. <b>Everyone here is OK</b> takes the ring away. Turn it off with the <b>spoken warning and a red ring</b> setting under Alerts (app 1.9.2 and later).</li>
           <li><b>Wave alerts</b>: press <b>Pick wave panel area</b> and drag around the Current Wave and Hostiles remaining lines to hear when the wave changes, the site is finished, or nothing has changed for a few minutes.</li>
           <li>The list has to stay visible on the screen. It can misread a name or a color, and no alert can reach you if the PC or its internet stops, so silence doesn't prove you're safe. Closing OnGrid closes Local Watch too; it opens again with OnGrid, but you press <b>Start watching</b> yourself. OnGrid doesn't install updates by itself while Local Watch is watching.</li>
         </ul></li>
@@ -1168,6 +1174,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 
     <h3>Version history</h3>
     <ul class="hist">
+      <li><b>2.99</b> Windows app 1.9.2: Local Watch can send its alerts to Discord as well (or instead), through a webhook in your own channel. And when Local Watch sees a grey, orange, yellow or red pilot come into Local, OnGrid speaks a warning, raises the alert and puts a red pulsing ring with LOCAL +n on your system on the map.</li>
       <li><b>2.98</b> Windows app 1.9.1: Local Watch lets you choose where its alerts go. Tick ntfy, Telegram or both under <b>Send alerts to</b>; only the ticked services get alerts, and the window's title warns if none can.</li>
       <li><b>2.97</b> Windows app 1.9: Local Watch, a new symbol on the launcher ring. It reads your Local list off the screen and sends an alert to your phone (ntfy or Telegram) when a grey, orange, yellow or red pilot comes into the system, and can tell you when a combat site's wave changes.</li>
       <li><b>2.96</b> Windows app 1.8.6: the overlays only show over EVE. When Chrome, Discord or any other program is in front, it covers them; they come back as soon as an EVE window is in front. <b>Only over EVE</b> in Overlays over the game (and the tray menu) turns this off.</li>
@@ -1790,6 +1797,11 @@ function renderMap(asString) { // asString: just return the drawing (used for th
       h += `<circle class="intelring" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(r + 4).toFixed(1)}"/>`;
       if (s.intelAge < 3) h += `<circle class="intelring live" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(r + 4).toFixed(1)}"/>`;
     }
+    // Local Watch saw a hostile come into Local here: a red pulsing ring for 10 minutes (or until you accept everyone)
+    if (lwOn(s.name)) {
+      h += `<circle class="lwring" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(r + 9).toFixed(1)}"/><circle class="lwring live" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(r + 9).toFixed(1)}"/>`;
+      h += `<text class="lwlbl" x="${(p.x + r + 13).toFixed(1)}" y="${(p.y + 4).toFixed(1)}">LOCAL +${state.lwHit.n}</text>`; // beside it, clear of the name and YOU
+    }
     if (s.here?.length) {
       h += `<circle class="youring" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(r + 8).toFixed(1)}"/>`;
       h += `<text class="youlbl" x="${p.x.toFixed(1)}" y="${(p.y + (below ? -r - 12 : r + 20)).toFixed(1)}" text-anchor="middle">${esc(s.here.length > 1 ? s.here.length + " of you" : "YOU")}</text>`;
@@ -2273,7 +2285,7 @@ $("#intelChannels").addEventListener("change", () => { ls.set("intelChannels", $
 addEventListener("storage", e => { if (e.key === "intelChannels" && e.newValue != null) { $("#intelChannels").value = e.newValue; if (intel.reading) startIntel(); } });
 
 /* ---------- settings ---------- */
-const SETTINGS_DEFAULT = { alRange: "1", alFrom: "you", alSound: true, alDesktop: false, alSpeak: false, alKills: false, alBig: true, follow: false, locEsi: true, killCap: "1000", intelFilter: "all", showRats: true, showSov: true, alSov: true, watch: "", alWatch: true, alTimers: true, relaySend: false, relayRecv: false, relayEvery: "60", relayAll: false, relayPush: false, relayCode: "", ssoClient: "", stdEsi: true, shipAware: true, routeFlag: "shortest", avCamps: true, avKills: true, avIntel: true, alNotif: true, alNotifWarn: true, showWh: true, friends: "", enemies: "", hideFriendly: false, youHide: [], mapLayout: "eve", useBridges: false, mainChar: "", homeSys: "", alLocalTalk: true, alWh: true };
+const SETTINGS_DEFAULT = { alRange: "1", alFrom: "you", alSound: true, alDesktop: false, alSpeak: false, alKills: false, alBig: true, follow: false, locEsi: true, killCap: "1000", intelFilter: "all", showRats: true, showSov: true, alSov: true, watch: "", alWatch: true, alTimers: true, relaySend: false, relayRecv: false, relayEvery: "60", relayAll: false, relayPush: false, relayCode: "", ssoClient: "", stdEsi: true, shipAware: true, routeFlag: "shortest", avCamps: true, avKills: true, avIntel: true, alNotif: true, alNotifWarn: true, showWh: true, friends: "", enemies: "", hideFriendly: false, youHide: [], mapLayout: "eve", useBridges: false, mainChar: "", homeSys: "", alLocalTalk: true, alWh: true, lwVoice: true };
 let cfg;
 try { cfg = { ...SETTINGS_DEFAULT, ...JSON.parse(ls.get("settings", "{}")) }; } catch { cfg = { ...SETTINGS_DEFAULT }; }
 if (ls.get("settings", null) == null && ls.get("intelAlert", null) != null) cfg.alRange = ls.get("intelAlert"); // older version's setting
@@ -2414,7 +2426,7 @@ function playAlert(key, title, body, speech, force) {
   }
   if (cfg.alSpeak && "speechSynthesis" in window) { try { speechSynthesis.speak(new SpeechSynthesisUtterance(speech || title)); } catch {} }
   if (document.hidden || force) flashTitle(title);
-  if (!force && !/^j[mp]/.test(key)) relayPush(title, body); // Jabber pings and chat stay off the phone relay
+  if (!force && !/^(j[mp]|lw)/.test(key)) relayPush(title, body); // Jabber pings and chat stay off the phone relay (and Local Watch already messages your phone)
 }
 function flashTitle(msg) {
   clearInterval(flashTimer);
@@ -2568,7 +2580,7 @@ function hudSummary() {
   }
   out.big = [...big].slice(0, 4);
   const n = out.nearest, fresh = n && now - n.t < 5 * 60e3;
-  out.danger = (n && n.d <= 1 && fresh) || (out.camp && out.camp.d <= 1) ? "HIGH" : (n && n.d <= range) || out.k1 || out.camp || out.big.length ? "MEDIUM" : "LOW";
+  out.danger = (n && n.d <= 1 && fresh) || (out.camp && out.camp.d <= 1) || lwOn(me.system) ? "HIGH" : (n && n.d <= range) || out.k1 || out.camp || out.big.length ? "MEDIUM" : "LOW";
   return out;
 }
 /* ---------- loot tracker (Windows app's launcher ring) ----------
@@ -3029,6 +3041,31 @@ if (window.ongridApp?.updates) {
   $("#updCheck").addEventListener("click", () => { upd.check().catch(() => {}); }); // the result comes back as an update event
   $("#updInstall").addEventListener("click", () => upd.install());
 }
+
+/* Local Watch (Windows app): when it sees a grey, orange, yellow or red pilot come into Local, OnGrid speaks a warning,
+   raises the alert (sound, banner over the game, pop-up) and rings your system on the map for 10 minutes, or until you
+   press "Everyone here is OK" in Local Watch. The ring goes on the system you're in (youNow). */
+state.lwHit = null;
+const LW_FOR = 10 * 60e3, LW_ORDER = ["red", "orange", "yellow", "grey"];
+function lwOn(sysName) { const h = state.lwHit; return !!(h && sysName && h.sys === String(sysName).toUpperCase() && Date.now() - h.t < LW_FOR); }
+function lwHostile(d) {
+  if (!cfg.lwVoice) return;
+  const names = (d.names || []).map(String), colors = (d.colors || []).map(c => String(c).toLowerCase()), n = names.length || 1;
+  const sys = youNow()?.system?.toUpperCase() || null, now = Date.now(), prev = state.lwHit;
+  state.lwHit = { sys, t: now, n: prev && prev.sys === sys && now - prev.t < LW_FOR ? prev.n + n : n, names };
+  mapDirty = true; try { renderMap(); renderSummary(); } catch {}
+  const worst = LW_ORDER.find(c => colors.includes(c)) || "hostile";
+  const where = sys ? ([...state.systems.values()].find(x => x.name.toUpperCase() === sys)?.name || youNow()?.system || sys) : "";
+  // "Warning! An orange pilot in local, Amamake." / "Warning! 2 hostiles in local, 1 red, 1 grey, Amamake."
+  const counts = LW_ORDER.map(c => [c, colors.filter(x => x === c).length]).filter(([, k]) => k).map(([c, k]) => `${k} ${c}`).join(", ");
+  const speech = n === 1 ? `Warning! ${/^[aeiou]/.test(worst) ? "An" : "A"} ${worst} pilot in local${where ? ", " + say(where) : ""}.`
+    : `Warning! ${n} hostiles in local${counts ? ", " + counts : ""}${where ? ", " + say(where) : ""}.`;
+  fireAlert("lw" + now, `Hostile in Local${where ? ": " + where : ""}`, `${n} new: ${names.map((x, i) => `${x}${colors[i] ? " (" + colors[i] + ")" : ""}`).join(", ").slice(0, 240)}`, speech);
+  // the spoken warning, from the main window only (fireAlert already speaks it if "Read alerts out loud" is on)
+  if (!cfg.alSpeak && !isBoxWindow() && "speechSynthesis" in window) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(speech); u.rate = 1.05; u.volume = 1; speechSynthesis.speak(u); } catch {} }
+}
+window.ongridApp?.onLocalHostile?.(d => { try { lwHostile(d || {}); } catch {} });
+window.ongridApp?.onLocalClear?.(() => { state.lwHit = null; mapDirty = true; try { renderMap(); renderSummary(); } catch {} });
 // the overlay switches in Alerts and settings (Windows app only)
 if (window.ongridApp?.overlayState) {
   $("#ovSet").hidden = false;
@@ -3566,7 +3603,7 @@ function killStruct(k) { const g = groupInfo[typeGroup[k.ship]]; return g && [65
 $("#sovLegend").hidden = !cfg.showSov;
 
 /* ---------- watched systems (anywhere, on or off the map) ---------- */
-const APP_VERSION = "2.98";
+const APP_VERSION = "2.99";
 // a window left open (an app box window, a pinned tab) would keep running an old copy of the page after an update:
 // every 10 minutes, look at the live page's version; if it's newer, reload while the window isn't being looked at,
 // or show a small bar with a Reload button

@@ -30,6 +30,9 @@ contextBridge.exposeInMainWorld("ongridApp", {
   },
   // app updates: what the app found, a Check for updates button, and Restart to update
   updates: { state: () => ipcRenderer.invoke("upd:get"), check: () => ipcRenderer.invoke("upd:check"), install: () => ipcRenderer.invoke("upd:install"), onState: cb => ipcRenderer.on("upd:state", (e, st) => cb(st)) },
+  // Local Watch: new hostiles in Local ({ names, colors }), and "everyone here is OK"
+  onLocalHostile: cb => ipcRenderer.on("lw:hostile", (e, d) => cb(d)),
+  onLocalClear: cb => ipcRenderer.on("lw:clear", () => cb()),
   // whether this window can be seen (hidden in the tray or minimized: the page skips drawing)
   onShown: cb => ipcRenderer.on("win:shown", (e, v) => cb(!!v))
 });
