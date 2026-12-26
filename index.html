@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  OnGrid (formerly Local Intel), version 2.97
+  OnGrid (formerly Local Intel), version 2.98
   MAINTAINERS: with every change, bump APP_VERSION in the script and update the About window
   (#about: the instructions and the version history) so it describes the page as it now is.
 -->
@@ -953,7 +953,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 <dialog class="about" id="about" aria-labelledby="aboutTitle">
   <div class="abouthead">
     <h2 id="aboutTitle">OnGrid</h2>
-    <span class="ver" id="aboutVer">Version 2.97</span>
+    <span class="ver" id="aboutVer">Version 2.98</span>
     <button type="button" id="aboutClose">Close</button>
   </div>
   <div class="aboutbody">
@@ -1028,7 +1028,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
       <li><b>Loot tracker</b> (app 1.7 and later): the crate symbol on the ring. Press <b>Connect game logs folder</b> once and pick <code>Documents\EVE\logs\Gamelogs</code> (next to the Chatlogs folder); the app opens it by itself after that. Every bounty is counted the moment you kill the rat, without waiting for the 20-minute payout, for all your characters logged in at once. A session starts by itself with your first bounty or loot paste (or press <b>Start</b>); <b>Pause</b> stops the clock and the counting, <b>Resume</b> carries on, and <b>New session</b> clears it. For loot, select the items in your cargo hold or a wreck, press Ctrl+C, then paste them into the Loot box: they're priced at EVE's estimated value (the same as the game's Est. price) and added up; click a paste to see its items, or × to remove it. Bounties are shown after each pilot's corp tax, looked up by itself; type a number in <b>Tax on bounties</b> to use your own percentage instead. <b>ESS payouts</b> (your share of the ESS bank, paid into your wallet) are added too: they aren't in the game logs, so OnGrid reads them from the wallet of each character you're logged in with under <b>EVE login</b> (press <b>Allow new features</b> there once so it may read the wallet). With several alts ratting, log each of them in under EVE login (and press Allow new features once): every logged-in character's wallet is read, and each pilot in the list shows its ESS, when its wallet was last read, or why it can't be read (not logged in, permission missing, or its login needs renewing). CCP updates each wallet on its own clock, up to an hour late, so one alt's payout can show up well after another's; <b>Check wallets now</b> reads them straight away. <b>Earnings by character</b> shows what each logged-in character was paid in bounties and ESS, read from their wallets (after corp tax), for today (<b>Day</b>) or the last 7, 30 or 365 days (<b>Week</b>, <b>Month</b>, <b>Year</b>), with a total for all characters. CCP keeps about 30 days of wallet history, so the first read brings in the last 30 days; OnGrid keeps every day after that (in your backups too), so the year fills up as you go. A payout counts for the session it arrives in, and a payout that arrives up to 3 hours after a session ended (before the next one started) still counts for that session in Past sessions. <b>ISK per hour</b> is bounties after tax plus ESS payouts plus loot, divided by the time the session has run (pauses left out). The <b>loot HUD</b> over the game shows total ISK, ISK per hour, bounties and loot while a session runs; turn it on or off in <b>Overlays over the game</b> (the ⋮ in the Loot tracker window) or the tray menu. <b>Past sessions</b>: pressing <b>New session</b> keeps the finished session in the history. Pick two dates (or press <b>7 days</b> or <b>30 days</b>) to add up every session between them: total ISK, time, ISK per hour, and bounties, ESS and loot. Each day is listed with its total; click a day to see its sessions, and × deletes one. The history is in your backups.</li>
       <li><b>Local Watch</b> (app 1.9 and later): the phone symbol on the ring. It reads your Local member list off the screen about once a second and sends an alert to your phone when a <b>grey, orange, yellow or red</b> pilot comes into the system. Green, blue and purple pilots, and a pilot with no colored box (your own character), don't alert. It only looks at the screen: it never touches the game client and never clicks or types in EVE.
         <ul>
-          <li><b>Link your phone</b>: install the free ntfy app, press <b>Link ntfy (QR)</b> and scan the code. You can use Telegram as well: press <b>Link Telegram</b> and follow the steps. Press <b>Test phone</b> to check the sound. Alerts go through ntfy.sh (250 free messages a day) and Telegram, not through OnGrid's encrypted phone relay; untick <b>Include pilot names in the alert</b> to leave the names out.</li>
+          <li><b>Link your phone</b>: under <b>Send alerts to</b> at the top, tick the messaging services you want: <b>ntfy</b>, <b>Telegram</b> or both (app 1.9.1 and later). For ntfy, install the free ntfy app, press <b>Link ntfy (QR)</b> and scan the code. For Telegram, press <b>Link Telegram</b> and follow the steps (it's ticked by itself once linked). Only ticked services get alerts; if none can, the window's title says NO PHONE ALERTS. Press <b>Test phone</b> to check the sound. Alerts go through ntfy.sh (250 free messages a day) and Telegram, not through OnGrid's encrypted phone relay; untick <b>Include pilot names in the alert</b> to leave the names out.</li>
           <li><b>Set it up</b>: run EVE windowed or in fixed-window mode and make the Local member list tall. Press <b>Pick Local list area</b> and drag around the names and the colored boxes to their left, with a little space left of the boxes. Check that the names and colors it shows are right, then press <b>Start watching</b>. Everyone already in Local counts as known. After you change system, press <b>Everyone here is OK</b>.</li>
           <li><b>Wave alerts</b>: press <b>Pick wave panel area</b> and drag around the Current Wave and Hostiles remaining lines to hear when the wave changes, the site is finished, or nothing has changed for a few minutes.</li>
           <li>The list has to stay visible on the screen. It can misread a name or a color, and no alert can reach you if the PC or its internet stops, so silence doesn't prove you're safe. Closing OnGrid closes Local Watch too; it opens again with OnGrid, but you press <b>Start watching</b> yourself. OnGrid doesn't install updates by itself while Local Watch is watching.</li>
@@ -1168,6 +1168,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 
     <h3>Version history</h3>
     <ul class="hist">
+      <li><b>2.98</b> Windows app 1.9.1: Local Watch lets you choose where its alerts go. Tick ntfy, Telegram or both under <b>Send alerts to</b>; only the ticked services get alerts, and the window's title warns if none can.</li>
       <li><b>2.97</b> Windows app 1.9: Local Watch, a new symbol on the launcher ring. It reads your Local list off the screen and sends an alert to your phone (ntfy or Telegram) when a grey, orange, yellow or red pilot comes into the system, and can tell you when a combat site's wave changes.</li>
       <li><b>2.96</b> Windows app 1.8.6: the overlays only show over EVE. When Chrome, Discord or any other program is in front, it covers them; they come back as soon as an EVE window is in front. <b>Only over EVE</b> in Overlays over the game (and the tray menu) turns this off.</li>
       <li><b>2.95</b> Loot tracker: <b>Earnings by character</b>. Bounties and ESS each of your logged-in characters was paid, read from their wallets, for a day, a week, a month or a year, with a total for all characters. The last 30 days come in straight away, and OnGrid keeps every day after that.</li>
@@ -3565,7 +3566,7 @@ function killStruct(k) { const g = groupInfo[typeGroup[k.ship]]; return g && [65
 $("#sovLegend").hidden = !cfg.showSov;
 
 /* ---------- watched systems (anywhere, on or off the map) ---------- */
-const APP_VERSION = "2.97";
+const APP_VERSION = "2.98";
 // a window left open (an app box window, a pinned tab) would keep running an old copy of the page after an update:
 // every 10 minutes, look at the live page's version; if it's newer, reload while the window isn't being looked at,
 // or show a small bar with a Reload button

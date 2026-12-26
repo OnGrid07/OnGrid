@@ -13,10 +13,10 @@ $ErrorActionPreference = 'Stop'
 if (-not $DataDir) { $DataDir = $PSScriptRoot }
 $null = [IO.Directory]::CreateDirectory($DataDir)
 $script:SettingsPath = Join-Path $DataDir 'settings.json'
-$script:Settings = [pscustomobject]@{ Topic = ''; Region = $null; Ignore = @(); SendNames = $true; BlindAlert = $true; SiteRegion = $null; SiteAlerts = $true; StallMinutes = 3; TelegramToken = ''; TelegramChat = '' }
+$script:Settings = [pscustomobject]@{ Topic = ''; Region = $null; Ignore = @(); SendNames = $true; BlindAlert = $true; SiteRegion = $null; SiteAlerts = $true; StallMinutes = 3; TelegramToken = ''; TelegramChat = ''; UseNtfy = $true; UseTelegram = $true }
 if (Test-Path $script:SettingsPath) {
     $saved = Get-Content $script:SettingsPath -Raw | ConvertFrom-Json
-    foreach ($p in 'Topic', 'Region', 'Ignore', 'SendNames', 'BlindAlert', 'SiteRegion', 'SiteAlerts', 'StallMinutes', 'TelegramToken', 'TelegramChat') { if ($null -ne $saved.$p) { $script:Settings.$p = $saved.$p } }
+    foreach ($p in 'Topic', 'Region', 'Ignore', 'SendNames', 'BlindAlert', 'SiteRegion', 'SiteAlerts', 'StallMinutes', 'TelegramToken', 'TelegramChat', 'UseNtfy', 'UseTelegram') { if ($null -ne $saved.$p) { $script:Settings.$p = $saved.$p } }
 }
 function Save-Settings { if (-not $SmokeTest) { $script:Settings | ConvertTo-Json | Set-Content $script:SettingsPath -Encoding UTF8 } }
 if (-not $script:Settings.Topic) {
@@ -48,7 +48,13 @@ function Add-Control($Type, $Text, $X, $Y, $W, $H) {
     $form.Controls.Add($c)
     $c
 }
-$null = Add-Control Label 'Phone topic (subscribe to this in the ntfy app):' 12 12 400 18
+$null = Add-Control Label 'ntfy topic (subscribe to it in the ntfy app):' 12 12 270 18
+# which messaging services the alerts go to: ntfy, Telegram, or both
+$null = Add-Control Label 'Send alerts to:' 290 12 92 18
+$ntfyCheck = Add-Control CheckBox 'ntfy' 384 9 60 22
+$ntfyCheck.Checked = [bool]$script:Settings.UseNtfy
+$tgCheck = Add-Control CheckBox 'Telegram' 448 9 100 22
+$tgCheck.Checked = [bool]$script:Settings.UseTelegram
 $topicBox = Add-Control TextBox $script:Settings.Topic 12 32 190 24
 $topicBox.ReadOnly = $true
 $linkBtn = Add-Control Button 'Link ntfy (QR)' 208 30 106 28
@@ -102,7 +108,8 @@ function Set-DarkLook($Window) {
 function Set-Status($Text, $Color) { $status.Text = $Text; $status.ForeColor = Get-Ink $Color }
 
 function Test-TelegramLinked { [bool]($script:TgToken -and $script:Settings.TelegramChat) }
-function Get-ActiveChannels { @($script:Channels | Where-Object { $_.Name -ne 'Telegram' -or (Test-TelegramLinked) }) }
+# a service gets alerts when it's ticked under Send alerts to (and, for Telegram, once it's linked)
+function Get-ActiveChannels { @($script:Channels | Where-Object { if ($_.Name -eq 'ntfy') { [bool]$script:Settings.UseNtfy } else { [bool]$script:Settings.UseTelegram -and (Test-TelegramLinked) } }) }
 function Reset-TelegramChannel {
     $ch = $script:Channels[1]
     $ch.Outbox.Clear(); $ch.Sending = $null; $ch.Problem = ''
@@ -114,7 +121,9 @@ function Update-Channels {
     $active = @(Get-ActiveChannels)
     $bad = @($active | Where-Object { $_.Problem })
     $why = @($bad | ForEach-Object { "$($_.Name) $($_.Problem)" }) -join '; '
-    $form.Text = if (-not $bad.Count) { 'Local Watch' } elseif ($bad.Count -eq $active.Count) { "Local Watch - PHONE ALERTS NOT WORKING: $why" } else { "Local Watch - $why" }
+    $form.Text = if (-not $active.Count) { $(if ($script:Settings.UseTelegram -and -not $script:Settings.UseNtfy) { 'Local Watch - NO PHONE ALERTS: link Telegram, or tick ntfy' } else { 'Local Watch - NO PHONE ALERTS: tick ntfy or Telegram under Send alerts to' }) }
+        elseif (-not $bad.Count) { 'Local Watch' } elseif ($bad.Count -eq $active.Count) { "Local Watch - PHONE ALERTS NOT WORKING: $why" } else { "Local Watch - $why" }
+    $linkBtn.Enabled = [bool]$script:Settings.UseNtfy; $topicBox.Enabled = [bool]$script:Settings.UseNtfy
 }
 
 function Add-Alert($Title, $Body, $Priority = 5, $Tag = 'rotating_light', $Only = '') {
@@ -314,7 +323,9 @@ function New-LinkWindow {
 }
 $linkBtn.Add_Click({ $w = New-LinkWindow; Set-DarkLook $w; $null = $w.ShowDialog($form); $script:LinkPic.Image.Dispose(); $w.Dispose() })
 
-$tgBtn.Add_Click({ $w = New-TelegramWindow; Set-DarkLook $w; $null = $w.ShowDialog($form); Close-TelegramWindow $w })
+$tgBtn.Add_Click({ $w = New-TelegramWindow; Set-DarkLook $w; $null = $w.ShowDialog($form); Close-TelegramWindow $w
+    if ((Test-TelegramLinked) -and -not $tgCheck.Checked) { $tgCheck.Checked = $true } # just linked: send to it
+    Update-Channels })
 Update-Channels
 
 function Select-Area {
@@ -359,6 +370,17 @@ $startBtn.Add_Click({
     Write-Log 'Started'
 })
 $resetBtn.Add_Click({ $script:Detector.Reset(); Write-Log 'Accepted everyone in Local' })
+# ticking or unticking a service: save it, and drop anything still waiting to go to a service that's now off
+function Set-Service($Name, [bool]$On) {
+    if ($Name -eq 'ntfy') { $script:Settings.UseNtfy = $On } else { $script:Settings.UseTelegram = $On }
+    Save-Settings
+    $ch = @($script:Channels | Where-Object { $_.Name -eq $Name })[0]
+    if (-not $On) { $ch.Outbox.Clear(); $ch.Sending = $null; $ch.Problem = '' }
+    Write-Log "$Name alerts $(if ($On) { 'on' } else { 'off' })"
+    Update-Channels
+}
+$ntfyCheck.Add_CheckedChanged({ Set-Service 'ntfy' $ntfyCheck.Checked })
+$tgCheck.Add_CheckedChanged({ Set-Service 'Telegram' $tgCheck.Checked })
 $testBtn.Add_Click({ Write-Log 'Sending test'; Add-Alert 'Local Watch test' 'If this made a sound, alerts work.' })
 $applyIgnore = {
     $list = @($ignoreBox.Lines | ForEach-Object { $_.Trim() } | Where-Object { $_ })
