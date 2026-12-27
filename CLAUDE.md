@@ -66,6 +66,7 @@ OnGrid is an intel tool for EVE Online. Everything ships from this repo.
 - **Map layout:**
   - It defaults to "like the EVE star map" (`cfg.mapLayout = "eve"`, `geoLayout()`): real x/z positions, each axis half real distance and half rank order, then pushed apart so names fit.
   - "Rings by jumps" (`layoutPass()`, with region slices) is the alternative.
+  - Over 5 jumps (Jumps goes to 8) the map always uses the far style the owner approved: `farLayout()` at the window's own pixel size (viewBox = the svg's size, class `far`), pushed out from you so near systems get room; systems within 4 jumps named, further ones small dots named only when busy (`farBusy()`), names placed without overlap (`farLabel()`). zKillboard is only polled for systems within 5 jumps or with ESI hourly kills. Up to 5 jumps nothing changes.
 - **Travel map** lives in the Route planner (`#tripMap`, `#tripBar`); the Gate map only gets the compact Destination box (`#mapDest`) in its title row. Nothing may make the Gate map smaller.
 - **Jump bridges** (`bridges` in localStorage, pasted in settings):
   - They're the alliance's private data: never send them anywhere except as `connections` on ESI route requests.

@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  OnGrid (formerly Local Intel), version 3.00
+  OnGrid (formerly Local Intel), version 3.01
   MAINTAINERS: with every change, bump APP_VERSION in the script and update the About window
   (#about: the instructions and the version history) so it describes the page as it now is.
 -->
@@ -85,6 +85,13 @@ h2 { font: 600 13px/1 var(--display); letter-spacing: .12em; text-transform: upp
 #map .reglbl { fill: var(--muted); font: 600 9px var(--display); letter-spacing: .12em; opacity: .85; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
 #map .rat { fill: url(#ratGlow); pointer-events: none; }
 #map .ratlbl { fill: var(--ok); font-size: 9px; }
+/* maps over 5 jumps (far style): drawn at the window's own size, so sizes here are screen pixels */
+#map.far text { font-size: 11.5px; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round; }
+#map.far .fn0 { font-size: 14px; font-weight: 700; fill: #fff; } #map.far .fn1 { font-size: 13px; fill: #e8eef3; } #map.far .fn2 { font-size: 11.5px; fill: #b9c7d3; } #map.far .fnx { font-weight: 700; }
+#map.far .hot { fill: #ff7a5c; } #map.far .intel { fill: #e59cff; }
+#map.far .tag { font-size: 10.5px; } #map.far .youlbl { font-size: 12px; } #map.far .lwlbl { font-size: 12px; } #map.far .hpath .hlbl { font-size: 12px; }
+#map.far .reglbl.geo { font-size: 22px; opacity: .13; letter-spacing: .3em; stroke: none; }
+#map.far .faredge { stroke: #1d2834; } #map.far .fardot { opacity: .6; stroke-width: 1; }
 #map .edge { stroke: #2c3b4b; stroke-width: 1; }
 #map .node { cursor: pointer; stroke: var(--bg); stroke-width: 2; }
 #map .node.sel { stroke: var(--fg); }
@@ -603,7 +610,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
       <label for="origin">System</label>
       <input id="origin" value="" placeholder="System name" autocomplete="off" spellcheck="false">
       <label for="radius">Jumps</label>
-      <select id="radius"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+      <select id="radius"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
       <button type="submit">Load</button>
       <button type="button" id="refresh">Refresh</button>
       <button type="button" id="lockBtn" aria-pressed="false" title="Lock the boxes so they can't be moved or resized by accident">Lock boxes</button>
@@ -637,6 +644,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
         <span><i style="background:none;border:2px solid var(--intel)"></i>reported in intel, last 15 min (n) = reported pilots</span>
         <span><i style="background:none;border:1.5px dashed var(--fg)"></i>you</span>
         <span><i style="background:none;border:2.5px solid var(--hot)"></i>LOCAL +n = Local Watch saw hostiles come into your Local</span>
+        <span id="farLegend" hidden>over 5 jumps: systems 5 or more jumps away are small dots, named only when something happens there</span>
         <span id="ratLegend"><i style="background:radial-gradient(#57c47a,transparent)"></i>green glow = NPC kills, last hour (ratting)</span>
         <span>size = ship jumps, last hour</span>
         <span style="color:var(--hot)">CAMP</span><span style="color:var(--warm)">big ships</span><span style="color:var(--accent)">TH / TU wormhole</span><span><svg width="22" height="8" style="vertical-align:middle"><line x1="1" y1="4" x2="21" y2="4" stroke="#57c47a" stroke-width="1.6" stroke-dasharray="6 5"/></svg> <span style="color:#57c47a">JB</span> jump bridge</span>
@@ -969,7 +977,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 <dialog class="about" id="about" aria-labelledby="aboutTitle">
   <div class="abouthead">
     <h2 id="aboutTitle">OnGrid</h2>
-    <span class="ver" id="aboutVer">Version 3.00</span>
+    <span class="ver" id="aboutVer">Version 3.01</span>
     <button type="button" id="aboutClose">Close</button>
   </div>
   <div class="aboutbody">
@@ -1108,6 +1116,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
     <ul>
       <li>Systems are laid out like EVE's own star map seen from above: each one where it is in space, so what's north, south, east or west matches the game. Busy clusters are opened out a little so names don't overlap, but every system keeps its place relative to its neighbours. Region names are written faintly over their systems. Lines are stargates. To get the older layout, with systems in rings by jumps from the centre, choose <b>Map layout: Rings by jumps</b> in Alerts and settings.</li>
       <li>Dot color: red is a kill in the last hour, orange a kill in the last 6 hours, blue is ship traffic only, grey is quiet. Bigger dots mean more ship jumps in the last hour.</li>
+      <li><b>Big maps (6, 7 or 8 jumps)</b>: a few hundred systems, so the map changes style to stay readable. It fills the window, and the systems near you get the most room (each still in its real direction). Systems within 4 jumps are named, with bigger dots the closer they are. Systems 5 or more jumps away are small dots, named only when something is happening there: intel, kills (in red, with the count), camps, big ships, sov fights, wormholes, your fleet, a watched system or your route. Rat counts are left out at this size. It's made for a big window, like the Gate map window filling half a wide screen. Kills are only checked on zKillboard for systems within 5 jumps and for further ones where EVE's hourly stats show kills, so a big map doesn't flood zKillboard.</li>
       <li>When the map reaches into other regions, each region's systems are kept together in their own slice of the map. Other regions are shaded in a faint color with their name in it; your own region is unshaded and its name is grey. Hover a shaded area to see which region it is.</li>
       <li><b>Jump bridges</b>: paste your alliance's jump bridge list into <b>Alerts and settings → Jump bridges</b> and press <b>Save bridges</b> (any list with two system names per line works: tables with "@ 1-1", lines like "1053773110271 RD-G2R --> P-33KR (FADE)", or simply "A » B"; lines starting with # are skipped, and you can paste several alliances' lists at once). Bridges with both ends on the map are drawn as dashed green curves; a system whose bridge leads off the map gets a green <b>JB</b> tag, and hovering a system names where its bridge goes. Hostile tracks also follow bridges. In the <b>Route planner</b>, tick <b>Use jump bridges</b> to let routes take them: the route list marks each bridge with <b>JB » system</b>, the travel map with <b>JB»</b>, and the note says how many it uses. EVE's autopilot takes them too when jump bridges are turned on in its settings in the game. (EVE's route service accepts 50 bridges per route, so OnGrid uses the 50 nearest the way you're going.) The list stays in this browser (it's included in Copy my settings) and is never sent anywhere.</li>
       <li>Green glow is ratting: NPC kills in the last hour. The label shows rats per hour.</li>
@@ -1186,6 +1195,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 
     <h3>Version history</h3>
     <ul class="hist">
+      <li><b>3.01</b> Jumps goes up to 8. Maps over 5 jumps change style to stay readable: they fill the window, give the systems near you the most room, name systems within 4 jumps, and show further systems as small dots that are named only when something happens there (intel, kills, camps and more).</li>
       <li><b>3.00</b> <b>Map follows</b>: with several characters logged in, choose which one the map re-centers on, in settings or with the new picker at the top of the Gate map. The Loot tracker uses two or three columns when its window is wide. Windows app 1.9.3: the Local Watch window can be resized and remembers its size.</li>
       <li><b>2.99</b> Windows app 1.9.2: Local Watch can send its alerts to Discord as well (or instead), through a webhook in your own channel. And when Local Watch sees a grey, orange, yellow or red pilot come into Local, OnGrid speaks a warning, raises the alert and puts a red pulsing ring with LOCAL +n on your system on the map.</li>
       <li><b>2.98</b> Windows app 1.9.1: Local Watch lets you choose where its alerts go. Tick ntfy, Telegram or both under <b>Send alerts to</b>; only the ticked services get alerts, and the window's title warns if none can.</li>
@@ -1488,7 +1498,9 @@ async function loadHourly() {
 const DAY = 864e5;
 // how many kills per system to read (Alerts and settings → Map); zKillboard sends 200 per page
 async function loadKills() {
-  const ids = [...new Set([...state.systems.keys(), ...state.watch.keys()])];
+  // a map over 5 jumps can hold 300 systems: zKillboard is asked only about those within 5 jumps, and further ones where
+  // ESI's hourly stats (or an earlier load) show kills; watched systems always
+  const big = state.radius > 5, ids = [...new Set([...[...state.systems.values()].filter(s => !big || s.dist <= 5 || s.ship_kills || s.pod_kills || s.k24).map(s => s.id), ...state.watch.keys()])];
   const cutoff = Date.now() - DAY;
   // alerts only for kills that are new since the last load of this same map / watchlist
   const sysRef = state.systems, primed = state.primedFor === sysRef, added = [];
@@ -1708,6 +1720,45 @@ function geoLayout() {
   geoMemo.set(state.systems, { pos, regions: state.geoRegions });
   return pos;
 }
+/* Maps over 5 jumps (up to 8, a few hundred systems): real positions like the EVE star map, but pushed out from you so
+   the systems near you get the most room, fitted to the window's own width and height (1 unit = 1 screen pixel).
+   Systems within 4 jumps are named; further ones are small dots, named only when something happens there. */
+const farMemo = new WeakMap(); // systems map -> { key, pos, regions }
+function farLayout(W, H) {
+  const memo = farMemo.get(state.systems), key = `${W}x${H}`;
+  if (memo && memo.key === key) { state.geoRegions = memo.regions; return memo.pos; }
+  const S = [...state.systems.values()], M = 26;
+  const axis = vals => { const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1, order = vals.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]), rank = [];
+    order.forEach(([, i], r) => { rank[i] = vals.length > 1 ? r / (vals.length - 1) : 0.5; }); return vals.map((v, i) => 0.5 * (v - lo) / span + 0.5 * rank[i]); };
+  const ax = axis(S.map(s => s.pos ? s.pos[0] : 0)), ay = axis(S.map(s => s.pos ? -s.pos[1] : 0));
+  const P = S.map((s, i) => ({ s, x: ax[i], y: ay[i] }));
+  const c = P.find(p => p.s.id === state.origin) || P[0], rmax = Math.max(1e-9, ...P.map(p => Math.hypot(p.x - c.x, p.y - c.y)));
+  for (const p of P) { const dx = p.x - c.x, dy = p.y - c.y, r = Math.hypot(dx, dy); if (!r) continue; const k = rmax * Math.pow(r / rmax, 0.62) / r; p.x = c.x + dx * k; p.y = c.y + dy * k; }
+  const lx = Math.min(...P.map(p => p.x)), hx = Math.max(...P.map(p => p.x)), ly = Math.min(...P.map(p => p.y)), hy = Math.max(...P.map(p => p.y));
+  for (const p of P) { p.x = M + (p.x - lx) / ((hx - lx) || 1) * (W - 2 * M); p.y = M + (p.y - ly) / ((hy - ly) || 1) * (H - 2 * M - 10); }
+  // nudge apart: named systems need room for their names, far dots only a little; the nearer system moves less
+  const room = p => p.s.dist <= 2 ? [64, 30] : p.s.dist <= 4 ? [50, 22] : [16, 12];
+  for (let it = 0; it < 220; it++) { let moved = false;
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+      const a = P[i], b = P[j], [ra, sa] = room(a), [rb, sb] = room(b), RX = (ra + rb) / 2, RY = (sa + sb) / 2;
+      let dx = b.x - a.x, dy = b.y - a.y; const e = Math.hypot(dx / RX, dy / RY); if (e >= 1) continue; moved = true; if (e < 0.001) { dx = 1; dy = 0.3; }
+      const n = Math.hypot(dx, dy) || 1, st = (1 - e) / 2 * Math.hypot(dx / n * RX, dy / n * RY), wa = a.s.dist < b.s.dist ? 0.3 : a.s.dist > b.s.dist ? 1.7 : 1;
+      a.x -= dx / n * st * wa; a.y -= dy / n * st * wa; b.x += dx / n * st * (2 - wa); b.y += dy / n * st * (2 - wa);
+    }
+    for (const p of P) { p.x = Math.min(W - 16, Math.max(16, p.x)); p.y = Math.min(H - 16, Math.max(14, p.y)); }
+    if (!moved) break;
+  }
+  const pos = new Map(P.map(p => [p.s.id, { x: p.x, y: p.y, a: 0 }]));
+  // region names, biggest region first; a name that would overlap another is left out
+  const by = new Map(); for (const p of P) if (p.s.regionId) (by.get(p.s.regionId) || by.set(p.s.regionId, []).get(p.s.regionId)).push(p);
+  const placed = [], regions = [];
+  for (const [r, ps] of [...by].sort((a, b) => b[1].length - a[1].length)) { if (ps.length < 6 || by.size < 2) continue;
+    const x = ps.reduce((t, p) => t + p.x, 0) / ps.length, y = ps.reduce((t, p) => t + p.y, 0) / ps.length, w = String(nm(r)).length * 20 + 40;
+    if (placed.some(o => Math.abs(o.x - x) < (o.w + w) / 2 && Math.abs(o.y - y) < 34)) continue; placed.push({ x, y, w }); regions.push({ r, x, y }); }
+  state.geoRegions = regions;
+  farMemo.set(state.systems, { key, pos, regions });
+  return pos;
+}
 function layoutPass(key) {
   const byD = [];
   for (const s of state.systems.values()) (byD[s.dist] ||= []).push(s);
@@ -1769,17 +1820,44 @@ function regionSvg(pos) {
   return h;
 }
 
+// far style helpers: dot sizes by distance, whether something is happening in a system, and name placement
+function farR(s, busy) { return s.id === state.origin ? 12 : s.dist <= 2 ? 8.5 : s.dist <= 4 ? 6 : busy ? 5 : 3.3; }
+function farBusy(s, attacked, fleetBy, whBySys, sovBySys, fightBySys, notifSov) {
+  return (s.intelAge != null && s.intelAge < 15 && !s.intelClear && !s.intelMoved) || s.k1 > 0 || s.ship_kills > 0 || state.camps.has(s.id) || bigTags(s).length > 0
+    || attacked.has(s.id) || fleetBy.has(s.id) || whBySys.has(s.id) || (cfg.showSov && (fightBySys.get(s.id) || notifSov.get(s.id) || sovBySys.get(s.id)?.vuln || s.essI))
+    || !!s.here?.length || lwOn(s.name) || state.sel === s.id || state.watch.has(s.id) || (state.route || []).includes(s.id);
+}
+function farLabel(s, p, r, busy, html, plain, boxes, FW, FH) {
+  const d = s.dist, fs = s.id === state.origin ? 14 : d <= 2 ? 13 : 11.5, w = plain.length * fs * 0.6, cls = s.id === state.origin ? "fn0" : d <= 2 ? "fn1" : d <= 4 ? "fn2" : "fn2 fnx";
+  const hot = s.k1 > 0 || (s.dist > 5 && s.ship_kills > 0) || state.camps.has(s.id) ? " hot" : s.intelAge != null && s.intelAge < 15 && !s.intelClear && !s.intelMoved ? " intel" : "";
+  const spots = [[p.x - w / 2, p.y - r - 4 - fs, "middle", p.x, p.y - r - 5], [p.x - w / 2, p.y + r + 3, "middle", p.x, p.y + r + fs + 1],
+    [p.x + r + 4, p.y - fs / 2 - 1, "start", p.x + r + 4, p.y + fs / 2 - 2], [p.x - r - 4 - w, p.y - fs / 2 - 1, "end", p.x - r - 4, p.y + fs / 2 - 2]];
+  const inside = (bx, by) => bx >= 2 && by >= 2 && bx + w <= FW - 2 && by + fs + 2 <= FH - 2; // never past the map's edges
+  const hit = b => boxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
+  let spot = spots.find(([bx, by]) => inside(bx, by) && !hit({ x: bx, y: by, w, h: fs + 2 }));
+  if (!spot) { if (d > 2 && !busy) return ""; // no room: quiet systems go unnamed; you, your neighbours and busy ones are named anyway, kept inside the map
+    const sx = Math.min(Math.max(2, p.x - w / 2), FW - 2 - w), sy = p.y - r - 4 - fs < 2 ? p.y + r + 3 : p.y - r - 4 - fs;
+    spot = [sx, sy, "start", sx, sy + fs - 1]; }
+  boxes.push({ x: spot[0], y: spot[1], w, h: fs + 2 });
+  return `<text class="${cls}${hot}" x="${spot[3].toFixed(1)}" y="${spot[4].toFixed(1)}" text-anchor="${spot[2]}">${html}</text>`;
+}
 function renderMap(asString) { // asString: just return the drawing (used for the mini map), don't touch the page
   if (!asString) { mapDirty = true; if (!want("mapPanel")) return ""; }
   const attacked = attackedSystems(), fleetBy = fleetBySys(), notifSov = cfg.showSov ? notifSovEvents() : new Map();
-  const svg = $("#map"), pos = layout(), whBySys = whMap(), sovBySys = sovMap(), fightBySys = fightMap();
+  const svg = $("#map"), whBySys = whMap(), sovBySys = sovMap(), fightBySys = fightMap();
+  // over 5 jumps: the far style (see farLayout), drawn at the window's own size; up to 5 jumps, the usual 600 x 600 map
+  const far = state.radius > 5 && [...state.systems.values()].every(s => s.pos);
+  let FW = 600, FH = 600;
+  if (far) { FW = Math.round(svg.clientWidth) || 1250; FH = Math.round(svg.clientHeight) || Math.round(FW * 0.72); if (FW < 300 || FH < 240) { FW = Math.max(600, FW); FH = Math.max(480, Math.round(FW * 0.72)); } }
+  const pos = far ? (state.geo = true, state.regionView = null, farLayout(FW, FH)) : layout(), midY = FH / 2;
+  if (!asString) { svg.setAttribute("viewBox", `0 0 ${FW} ${FH}`); svg.classList.toggle("far", far); $("#farLegend") && ($("#farLegend").hidden = !far); }
   const maxJ = Math.max(1, ...[...state.systems.values()].map(s => s.jumps || 0));
   let h = `<defs>${TRACK_COLORS.map((c, i) => `<marker id="harrow${i}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join("")}${NODE_DEFS}<radialGradient id="ratGlow"><stop offset="0%" stop-color="#57c47a" stop-opacity=".55"/><stop offset="100%" stop-color="#57c47a" stop-opacity="0"/></radialGradient></defs>`;
   // ratting: green glow behind each system, sized by NPC kills in the last hour
   const maxR = Math.max(1, ...[...state.systems.values()].map(s => s.npc_kills || 0));
-  if (cfg.showRats) for (const s of state.systems.values()) if (s.npc_kills) {
+  if (cfg.showRats) for (const s of state.systems.values()) if (s.npc_kills && !(far && s.dist > 4)) {
     const p = pos.get(s.id), f = Math.sqrt(s.npc_kills / maxR);
-    h += `<circle class="rat" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(14 + 30 * f).toFixed(1)}" opacity="${(0.35 + 0.65 * f).toFixed(2)}"/>`;
+    h += `<circle class="rat" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${((far ? 9 : 14) + (far ? 18 : 30) * f).toFixed(1)}" opacity="${(0.35 + 0.65 * f).toFixed(2)}"/>`;
   }
   if (!state.geo) for (let d = 1; d <= state.radius; d++) {
     const r = 270 / state.radius * d;
@@ -1791,7 +1869,7 @@ function renderMap(asString) { // asString: just return the drawing (used for th
     if (!state.systems.has(n)) continue;
     const key = s.id < n ? s.id + "-" + n : n + "-" + s.id; if (seen.has(key)) continue; seen.add(key);
     const a = pos.get(s.id), b = pos.get(n);
-    h += `<line class="edge" data-d="${Math.max(s.dist, state.systems.get(n).dist)}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}"/>`;
+    h += `<line class="edge${far && Math.max(s.dist, state.systems.get(n).dist) > 4 ? " faredge" : ""}" data-d="${Math.max(s.dist, state.systems.get(n).dist)}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}"/>`;
   }
   h += bridgesSvg(pos);
   h += hostilePathsSvg(pos);
@@ -1800,12 +1878,18 @@ function renderMap(asString) { // asString: just return the drawing (used for th
     const a = pos.get(state.route[i - 1]), b = pos.get(state.route[i]); if (!a || !b) continue;
     h += `<line class="routeline" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}"/>`;
   }
-  for (const s of state.systems.values()) {
+  const farBoxes = []; // far style: where names and dots already are, so names don't land on top of each other
+  const farOrder = far ? [...state.systems.values()].sort((a, b) => b.dist - a.dist) : state.systems.values();
+  if (far) for (const s of state.systems.values()) { const p = pos.get(s.id), r = farR(s, false); farBoxes.push({ x: p.x - r - 2, y: p.y - r - 2, w: 2 * r + 4, h: 2 * r + 4 }); }
+  for (const s of farOrder) {
     const p = pos.get(s.id);
-    const r = (s.id === state.origin ? 9 : 5) + 9 * Math.sqrt((s.jumps || 0) / maxJ);
+    const busy = far && farBusy(s, attacked, fleetBy, whBySys, sovBySys, fightBySys, notifSov);
+    const r = far ? farR(s, busy) : (s.id === state.origin ? 9 : 5) + 9 * Math.sqrt((s.jumps || 0) / maxJ);
+    // far style: a quiet system 5 jumps or more away is just a small dot
+    if (far && s.dist > 4 && !busy) { h += `<g data-id="${s.id}" data-d="${s.dist}"><title>${esc(`${s.name} (${fmtSec(s.sec)}) · ${s.dist}j · kills 1h ${s.k1} / 24h ${s.k24} · jumps ${s.jumps}`)}</title><circle class="node fardot${state.sel === s.id ? " sel" : ""}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}" fill="url(#nd-${heat(s)})"/></g>`; continue; }
     const tip = `${s.name} (${fmtSec(s.sec)}) · ${s.dist}j · kills 1h ${s.k1} / 24h ${s.k24} · jumps ${s.jumps}${jbByEnd.get(s.id)?.size ? ` · jump bridge to ${[...jbByEnd.get(s.id)].map(nm).join(", ")}` : ""}`;
     h += `<g data-id="${s.id}" data-d="${s.dist}"><title>${esc(tip)}</title><circle class="node${state.sel === s.id ? " sel" : ""}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}" fill="url(#nd-${heat(s)})"/>`;
-    const below = p.y >= 300;
+    const below = p.y >= midY;
     if (s.intelAge != null && s.intelAge < 15 && !s.intelClear && !s.intelMoved) {
       h += `<circle class="intelring" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(r + 4).toFixed(1)}"/>`;
       if (s.intelAge < 3) h += `<circle class="intelring live" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(r + 4).toFixed(1)}"/>`;
@@ -1835,6 +1919,8 @@ function renderMap(asString) { // asString: just return the drawing (used for th
     const fl = fleetBy.get(s.id); if (fl) tags += `<tspan class="tag fleet"> F${fl.length}</tspan>`;
     const jbOff = [...(jbByEnd.get(s.id) || [])].filter(x => !state.systems.has(x)); if (jbOff.length) tags += `<tspan class="tag jb"> JB</tspan>`;
     const whs = whBySys.get(s.id); if (whs) tags += `<tspan class="tag wh"> ${whs.map(w => w.out_system_name === "Thera" ? "TH" : "TU").join(" ")}</tspan>`;
+    // far style: kills from zKillboard, or for systems it isn't asked about, ESI's ship kills in the last hour
+    if (far) { const kc = s.k1 || (s.dist > 5 ? (s.ship_kills || 0) : 0); h += farLabel(s, p, r, busy, `${esc(s.name)}${kc ? " ·" + kc : ""}${cnt}${tags}`, `${s.name}${kc ? " ·" + kc : ""}${cnt}${tags.replace(/<[^>]*>/g, "")}`, farBoxes, FW, FH) + "</g>"; continue; }
     if (cfg.showRats && s.npc_kills) h += `<text class="ratlbl" x="${p.x.toFixed(1)}" y="${(p.y + (below ? r + 21 : -r - 14)).toFixed(1)}" text-anchor="middle">${s.npc_kills} rats/h</text>`;
     h += `<text x="${p.x.toFixed(1)}" y="${(p.y + (below ? r + 11 : -r - 4)).toFixed(1)}" text-anchor="middle" font-weight="${s.id === state.origin ? 600 : 400}">${esc(s.name)}${s.k1 ? " ·" + s.k1 : ""}${cnt}${tags}</text></g>`;
   }
@@ -3088,6 +3174,9 @@ $("#mapFollow").addEventListener("change", e => {
   $("#follow").checked = cfg.follow; saveCfg(); syncFollow(); checkFollow(); renderIntel();
 });
 syncFollow();
+
+// a map over 5 jumps is drawn at the window's size: draw it again when the window changes size
+if (window.ResizeObserver) { let last = "", t; new ResizeObserver(() => { const m = $("#map"); if (state.radius <= 5 || !m) return; const k = `${m.clientWidth}x${m.clientHeight}`; if (k === last) return; last = k; clearTimeout(t); t = setTimeout(() => { try { renderMap(); } catch {} }, 250); }).observe($("#map")); }
 // the overlay switches in Alerts and settings (Windows app only)
 if (window.ongridApp?.overlayState) {
   $("#ovSet").hidden = false;
@@ -3645,7 +3734,7 @@ function killStruct(k) { const g = groupInfo[typeGroup[k.ship]]; return g && [65
 $("#sovLegend").hidden = !cfg.showSov;
 
 /* ---------- watched systems (anywhere, on or off the map) ---------- */
-const APP_VERSION = "3.00";
+const APP_VERSION = "3.01";
 // a window left open (an app box window, a pinned tab) would keep running an old copy of the page after an update:
 // every 10 minutes, look at the live page's version; if it's newer, reload while the window isn't being looked at,
 // or show a small bar with a Reload button
@@ -5675,7 +5764,7 @@ setInterval(() => { if (state.systems.size) renderAll(); }, 30e3); // keep "x m 
 
 const qp = new URLSearchParams(location.search);
 state.pinned = SCAN_ONLY || !!qp.get("system"); // a system named in the link wins over your location
-const o0 = (qp.get("system") || ls.get("origin", "")).toUpperCase(), r0 = Math.min(5, Math.max(1, +qp.get("jumps") || +ls.get("radius", 3) || 3));
+const o0 = (qp.get("system") || ls.get("origin", "")).toUpperCase(), r0 = Math.min(8, Math.max(1, +qp.get("jumps") || +ls.get("radius", 3) || 3));
 $("#origin").value = o0; $("#radius").value = r0;
 (async () => {
   if (SCAN_ONLY) return; // a share link only shows the scan
