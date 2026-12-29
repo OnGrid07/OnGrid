@@ -326,8 +326,10 @@ function Step-Watch {
         if ($script:BlindSent -and $read.Names.Count -gt 0) { $script:BlindSent = $false; Write-Log 'Can see Local again' }
         if (-not $script:Detector.Ready) { Set-Status 'Learning who is here...' 'DarkOrange' }
         elseif (-not $read.BoxRoom) { Set-Status 'CANNOT SEE THE COLORED BOXES, so nothing will alert. Pick the area again and include them.' 'Red' }
-        elseif (@($read.Colors | Where-Object { $_ -eq 'none' }).Count -gt 1) { Set-Status 'Watching, but more than one pilot has no box. Those will not alert.' 'DarkOrange' }
-        elseif ($read.Colors -contains 'unclear') { Set-Status 'Watching, but one box color is unclear. That pilot will not alert.' 'DarkOrange' }
+        # You have no standing box next to your own name, so one row without a clear box (read as no box or as unclear) is you.
+        elseif (@($read.Colors | Where-Object { $_ -eq 'none' -or $_ -eq 'unclear' }).Count -gt 1) {
+            $odd = @($read.Colors | Where-Object { $_ -eq 'none' -or $_ -eq 'unclear' }).Count - 1
+            Set-Status "Watching, but $odd pilot$(if ($odd -gt 1) { 's have' } else { ' has' }) no clear box besides you. $(if ($odd -gt 1) { 'Those' } else { 'That one' }) will not alert." 'DarkOrange' }
         elseif ($read.Full) { Set-Status 'Watching, but the list reaches the bottom of the area. Names below it are missed.' 'DarkOrange' }
         else {
             $bad = @($read.Colors | Where-Object { [LocalWatch.Boxes]::IsThreat($_) }).Count

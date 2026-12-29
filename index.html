@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  OnGrid (formerly Local Intel), version 3.03
+  OnGrid (formerly Local Intel), version 3.04
   MAINTAINERS: with every change, bump APP_VERSION in the script and update the About window
   (#about: the instructions and the version history) so it describes the page as it now is.
 -->
@@ -977,7 +977,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 <dialog class="about" id="about" aria-labelledby="aboutTitle">
   <div class="abouthead">
     <h2 id="aboutTitle">OnGrid</h2>
-    <span class="ver" id="aboutVer">Version 3.03</span>
+    <span class="ver" id="aboutVer">Version 3.04</span>
     <button type="button" id="aboutClose">Close</button>
   </div>
   <div class="aboutbody">
@@ -1196,6 +1196,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 
     <h3>Version history</h3>
     <ul class="hist">
+      <li><b>3.04</b> Windows app 1.9.6: Local Watch no longer warns that "one box color is unclear" because of your own name. You have no standing box, and your row now counts as yours whether it reads as no box or as unclear. It only warns when another pilot has no clear box.</li>
       <li><b>3.03</b> Windows app 1.9.5: Local Watch no longer takes things in space behind a see-through Local window for a neutral. It only looks for standing boxes inside the list itself, not in the empty space below the last pilot.</li>
       <li><b>3.02</b> Windows app 1.9.4: far fewer false neutral alerts from Local Watch. It counts the colored standing boxes instead of trusting the names it reads, so a pilot whose name is misread isn't taken for a new one; boxes that aren't in line with the others, aren't their size or are too dark are ignored; and a neutral has to be seen one time more before it alerts.</li>
       <li><b>3.01</b> Jumps goes up to 8. Maps over 5 jumps change style to stay readable: they fill the window, give the systems near you the most room, name systems within 4 jumps, and show further systems as small dots that are named only when something happens there (intel, kills, camps and more).</li>
@@ -3737,7 +3738,7 @@ function killStruct(k) { const g = groupInfo[typeGroup[k.ship]]; return g && [65
 $("#sovLegend").hidden = !cfg.showSov;
 
 /* ---------- watched systems (anywhere, on or off the map) ---------- */
-const APP_VERSION = "3.03";
+const APP_VERSION = "3.04";
 // a window left open (an app box window, a pinned tab) would keep running an old copy of the page after an update:
 // every 10 minutes, look at the live page's version; if it's newer, reload while the window isn't being looked at,
 // or show a small bar with a Reload button
