@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  OnGrid (formerly Local Intel), version 3.02
+  OnGrid (formerly Local Intel), version 3.03
   MAINTAINERS: with every change, bump APP_VERSION in the script and update the About window
   (#about: the instructions and the version history) so it describes the page as it now is.
 -->
@@ -977,7 +977,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 <dialog class="about" id="about" aria-labelledby="aboutTitle">
   <div class="abouthead">
     <h2 id="aboutTitle">OnGrid</h2>
-    <span class="ver" id="aboutVer">Version 3.02</span>
+    <span class="ver" id="aboutVer">Version 3.03</span>
     <button type="button" id="aboutClose">Close</button>
   </div>
   <div class="aboutbody">
@@ -1057,7 +1057,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
           <li><b>In OnGrid too</b>: when Local Watch sees a grey, orange, yellow or red pilot come in, OnGrid speaks a warning ("Warning! 2 hostiles in local, 1 red, 1 grey, Amamake."), raises the alert (sound, banner over the game, pop-up), puts a red pulsing ring with <b>LOCAL +n</b> on your system on the map for 10 minutes, and the intel HUD shows danger HIGH. <b>Everyone here is OK</b> takes the ring away. Turn it off with the <b>spoken warning and a red ring</b> setting under Alerts (app 1.9.2 and later).</li>
           <li><b>Wave alerts</b>: press <b>Pick wave panel area</b> and drag around the Current Wave and Hostiles remaining lines to hear when the wave changes, the site is finished, or nothing has changed for a few minutes.</li>
           <li>The Local Watch window can be resized like OnGrid's other windows (app 1.9.3 and later): the picture, the names it reads, the ignore list and the log grow with it, and it remembers its size.</li>
-          <li><b>Fewer false alarms</b> (app 1.9.4 and later): every pilot in Local has a colored standing box, so Local Watch counts the boxes rather than trusting the names it reads. A "new" name that comes with no new box, while a pilot with the same color box drops off the list, is that pilot read differently: no alert, and the log says "Not new, a misread name". A name very like someone who's missing from the list or left in the last 2 minutes, with the same color, counts the same way. A "box" that isn't in line with the others or isn't their size (a smudge, part of a portrait, something behind the window), or is too dark to be a standing box, is ignored. A grey (neutral) box has to be seen three times in a row instead of two, about a second longer; red, orange and yellow alert as fast as before.</li>
+          <li><b>Fewer false alarms</b> (app 1.9.4 and later): every pilot in Local has a colored standing box, so Local Watch counts the boxes rather than trusting the names it reads. A "new" name that comes with no new box, while a pilot with the same color box drops off the list, is that pilot read differently: no alert, and the log says "Not new, a misread name". A name very like someone who's missing from the list or left in the last 2 minutes, with the same color, counts the same way. A "box" that isn't in line with the others or isn't their size (a smudge, part of a portrait, something behind the window), or is too dark to be a standing box, is ignored. From app 1.9.5 it only looks for boxes inside the list itself (from one row above the first pilot to one row below the last), so ships and explosions showing through a see-through Local window below a short list can't become a nameless "neutral". A grey (neutral) box has to be seen three times in a row instead of two, about a second longer; red, orange and yellow alert as fast as before.</li>
           <li>The list has to stay visible on the screen. It can misread a name or a color, and no alert can reach you if the PC or its internet stops, so silence doesn't prove you're safe. Closing OnGrid closes Local Watch too; it opens again with OnGrid, but you press <b>Start watching</b> yourself. OnGrid doesn't install updates by itself while Local Watch is watching.</li>
         </ul></li>
       <li>It keeps running in the system tray, and alerts and Windows notifications keep working while it's minimized or behind the game. Closing the window hides it to the tray; quit from the tray icon.</li>
@@ -1196,6 +1196,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 
     <h3>Version history</h3>
     <ul class="hist">
+      <li><b>3.03</b> Windows app 1.9.5: Local Watch no longer takes things in space behind a see-through Local window for a neutral. It only looks for standing boxes inside the list itself, not in the empty space below the last pilot.</li>
       <li><b>3.02</b> Windows app 1.9.4: far fewer false neutral alerts from Local Watch. It counts the colored standing boxes instead of trusting the names it reads, so a pilot whose name is misread isn't taken for a new one; boxes that aren't in line with the others, aren't their size or are too dark are ignored; and a neutral has to be seen one time more before it alerts.</li>
       <li><b>3.01</b> Jumps goes up to 8. Maps over 5 jumps change style to stay readable: they fill the window, give the systems near you the most room, name systems within 4 jumps, and show further systems as small dots that are named only when something happens there (intel, kills, camps and more).</li>
       <li><b>3.00</b> <b>Map follows</b>: with several characters logged in, choose which one the map re-centers on, in settings or with the new picker at the top of the Gate map. The Loot tracker uses two or three columns when its window is wide. Windows app 1.9.3: the Local Watch window can be resized and remembers its size.</li>
@@ -3736,7 +3737,7 @@ function killStruct(k) { const g = groupInfo[typeGroup[k.ship]]; return g && [65
 $("#sovLegend").hidden = !cfg.showSov;
 
 /* ---------- watched systems (anywhere, on or off the map) ---------- */
-const APP_VERSION = "3.02";
+const APP_VERSION = "3.03";
 // a window left open (an app box window, a pinned tab) would keep running an old copy of the page after an update:
 // every 10 minutes, look at the live page's version; if it's newer, reload while the window isn't being looked at,
 // or show a small bar with a Reload button

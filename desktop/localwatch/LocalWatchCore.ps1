@@ -255,7 +255,14 @@ namespace LocalWatch {
         public static string[] FindOrphans(Bitmap img, double nameLeft, double[] mids, double s) {
             List<double> seen = new List<double>(mids);
             List<string> r = new List<string>();
-            for (double y = 5 * s; y < img.Height - 4 * s; y += 2) {
+            if (mids.Length == 0) return r.ToArray(); // you are always in the list, so no names read means nothing to compare with
+            // Only look inside the list: from one row above the first name to one row below the last. Below a short
+            // list is empty window, and whatever happens in space behind a see-through window must not become a pilot.
+            List<double> sorted = new List<double>(mids); sorted.Sort();
+            double pitch = 16 * s;
+            if (sorted.Count >= 2) { List<double> gaps = new List<double>(); for (int i = 1; i < sorted.Count; i++) gaps.Add(sorted[i] - sorted[i - 1]); gaps.Sort(); pitch = Math.Max(10 * s, Math.Min(30 * s, gaps[gaps.Count / 2])); }
+            double from = Math.Max(5 * s, sorted[0] - 1.4 * pitch), to = Math.Min(img.Height - 4 * s, sorted[sorted.Count - 1] + 1.4 * pitch);
+            for (double y = from; y < to; y += 2) {
                 if (seen.Exists(delegate(double m) { return Math.Abs(m - y) < 8 * s; })) continue;
                 double c; int[] g; string color = AnySize(img, nameLeft, y, s, out c, out g);
                 if (color == "none" || color == "unclear" || seen.Exists(delegate(double m) { return Math.Abs(m - c) < 8 * s; })) continue;
