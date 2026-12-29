@@ -305,6 +305,7 @@ function Step-Watch {
     }
     $script:Detector.ReadFailing = $read.Names.Count -eq 0
     $arrived = $script:Detector.Update($read.Names, $read.Colors, [DateTime]::Now)
+    foreach ($m in $script:Detector.Misreads) { Write-Log "Not new, a misread name: $m" }
     if ($arrived.Count -gt 0) {
         $who = @($arrived | ForEach-Object { "$($_.Color.ToUpper()): $($_.Name)" }) -join ', '
         Write-Log "NEW: $who"

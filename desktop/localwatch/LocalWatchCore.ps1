@@ -219,19 +219,36 @@ namespace LocalWatch {
             return Math.Max(hi[0] - lo[0], Math.Max(hi[1] - lo[1], hi[2] - lo[2])) <= 16;
         }
 
+        // Every pilot's standing box sits in the same column and has the same size. The last box Classify found, and
+        // the typical box of the list (from ClassifyAll), so a "box" that is out of line or the wrong size (a dim
+        // smudge, part of a portrait, something behind the window) is not taken for a pilot.
+        [ThreadStatic] static int lastX1, lastW, lastH;
+        public static double MedX = -1, MedW = -1, MedH = -1;
+        static bool LooksLikeTheOthers(int x1, int w, int h) {
+            if (MedW < 0) return true; // too few boxes to compare with
+            double tol = Math.Max(2, 0.22 * MedW);
+            return Math.Abs(w - MedW) <= tol && Math.Abs(h - MedH) <= tol && Math.Abs(x1 - MedX) <= Math.Max(3, 0.35 * MedW);
+        }
+        static double MedianD(List<int> v) { v.Sort(); return v[v.Count / 2]; }
         // Letters with tails make the size estimate rough, so try a few sizes until a proper box fits.
-        static string AnySize(Bitmap img, double nameLeft, double midY, double s, out double center) {
-            string first = null; double c = midY;
+        static string AnySize(Bitmap img, double nameLeft, double midY, double s, out double center, out int[] geom) {
+            string first = null; double c = midY; geom = null;
             foreach (double f in new double[] { 1, 0.87, 0.75, 1.15, 1.3 }) {
                 string r = Classify(img, nameLeft, midY, Math.Max(0.7, f * s), out c);
-                if (r != "none" && r != "unclear") { center = c; return r; }
+                if (r != "none" && r != "unclear") { center = c; geom = new int[] { lastX1, lastW, lastH }; return r; }
                 if (first == null) first = r;
             }
             center = midY; return first;
         }
         public static string[] ClassifyAll(Bitmap img, double nameLeft, double[] mids, double s) {
-            string[] r = new string[mids.Length]; double skip;
-            for (int i = 0; i < r.Length; i++) r[i] = AnySize(img, nameLeft, mids[i], s, out skip);
+            string[] r = new string[mids.Length]; int[][] g = new int[mids.Length][]; double skip;
+            for (int i = 0; i < r.Length; i++) r[i] = AnySize(img, nameLeft, mids[i], s, out skip, out g[i]);
+            // the typical box: by the boxes that have a clear color (grey is the color a misread most often gets)
+            List<int> xs = new List<int>(), ws = new List<int>(), hs = new List<int>();
+            for (int i = 0; i < r.Length; i++) if (g[i] != null && r[i] != "grey") { xs.Add(g[i][0]); ws.Add(g[i][1]); hs.Add(g[i][2]); }
+            if (xs.Count < 3) { xs.Clear(); ws.Clear(); hs.Clear(); for (int i = 0; i < r.Length; i++) if (g[i] != null) { xs.Add(g[i][0]); ws.Add(g[i][1]); hs.Add(g[i][2]); } }
+            if (xs.Count >= 3) { MedX = MedianD(xs); MedW = MedianD(ws); MedH = MedianD(hs); } else { MedX = MedW = MedH = -1; }
+            for (int i = 0; i < r.Length; i++) if (g[i] != null && !LooksLikeTheOthers(g[i][0], g[i][1], g[i][2])) r[i] = "unclear";
             return r;
         }
         // Boxes whose name could not be read at all: returns "color@center" for each.
@@ -240,8 +257,9 @@ namespace LocalWatch {
             List<string> r = new List<string>();
             for (double y = 5 * s; y < img.Height - 4 * s; y += 2) {
                 if (seen.Exists(delegate(double m) { return Math.Abs(m - y) < 8 * s; })) continue;
-                double c; string color = AnySize(img, nameLeft, y, s, out c);
+                double c; int[] g; string color = AnySize(img, nameLeft, y, s, out c, out g);
                 if (color == "none" || color == "unclear" || seen.Exists(delegate(double m) { return Math.Abs(m - c) < 8 * s; })) continue;
+                if (g != null && !LooksLikeTheOthers(g[0], g[1], g[2])) continue; // not a pilot's box
                 seen.Add(c);
                 r.Add(color + "@" + c.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
@@ -308,6 +326,7 @@ namespace LocalWatch {
             List<Color> rim = new List<Color>();
             for (int x = x1; x <= x2; x++) { rim.Add(img.GetPixel(x, y1)); rim.Add(img.GetPixel(x, y2)); }
             for (int y = y1 + 1; y < y2; y++) { rim.Add(img.GetPixel(x1, y)); rim.Add(img.GetPixel(x2, y)); }
+            lastX1 = x1; lastW = width; lastH = height;
             int[] c = MedianColor(rim);
             // Boxes are see-through (about 60% solid), so take the background back out.
             double[] f = new double[3];
@@ -316,7 +335,8 @@ namespace LocalWatch {
         }
         static string Name(double r, double g, double b) {
             double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b)), d = max - min;
-            if (max < 1 || d / max < 0.28) return "grey";
+            if (max < 55) return "unclear"; // too dark for a standing box: a shadow or a smudge, not a neutral's grey
+            if (d / max < 0.28) return "grey";
             double h = max == r ? 60 * ((g - b) / d) : max == g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
             if (h < 0) h += 360;
             if (h < 12 || h >= 340) return "red";
@@ -331,6 +351,7 @@ namespace LocalWatch {
     public class Pilot {
         public string Name; public string Key; public DateTime LastSeen; public int Hits; public bool Confirmed;
         public string Color; public int ThreatHits; public int SafeHits; public bool Settled;
+        public int BoxesBefore = -1; // how many standing boxes the list had just before this pilot appeared
     }
 
     public class Detector {
@@ -340,16 +361,19 @@ namespace LocalWatch {
         public double BlindSeconds = 10;
         public List<string> Ignore = new List<string>();
         public bool Blind, ReadFailing;
+        public List<string> Misreads = new List<string>(); // this reading's names taken for misreads, for the log
         List<Pilot> pilots = new List<Pilot>();
-        int scans;
+        List<Pilot> gone = new List<Pilot>(); // pilots who dropped off the list in the last 2 minutes
+        int scans, boxesBefore = -1;
+        List<KeyValuePair<DateTime, int>> boxCounts = new List<KeyValuePair<DateTime, int>>(); // the last 10 seconds' box counts
         DateTime lastRead = DateTime.MinValue;
 
         public bool Ready { get { return scans >= BaselineScans; } }
-        public void Reset() { pilots.Clear(); scans = 0; Blind = false; lastRead = DateTime.MinValue; }
+        public void Reset() { pilots.Clear(); gone.Clear(); boxCounts.Clear(); scans = 0; boxesBefore = -1; Blind = false; lastRead = DateTime.MinValue; }
 
         // Feed one reading of the list. Returns newly arrived pilots whose box is a threat color.
         public Pilot[] Update(string[] names, string[] colors, DateTime now) {
-            List<Pilot> arrived = new List<Pilot>();
+            List<Pilot> arrived = new List<Pilot>(); Misreads.Clear();
             if (lastRead == DateTime.MinValue) lastRead = now;
             List<string> raw = new List<string>(), keys = new List<string>(), cols = new List<string>();
             for (int i = 0; i < names.Length; i++) {
@@ -389,10 +413,13 @@ namespace LocalWatch {
                 if (p.Key == "?") { p.Key = keys[m[1]]; p.Name = raw[m[1]]; }
             }
             for (int j = pilots.Count - 1; j >= 0; j--)
-                if (!usedP[j] && (!pilots[j].Confirmed || (now - pilots[j].LastSeen).TotalSeconds > ForgetSeconds)) pilots.RemoveAt(j);
+                if (!usedP[j] && (!pilots[j].Confirmed || (now - pilots[j].LastSeen).TotalSeconds > ForgetSeconds)) { if (pilots[j].Confirmed) gone.Add(pilots[j]); pilots.RemoveAt(j); }
+            gone.RemoveAll(delegate(Pilot g) { return (now - g.LastSeen).TotalSeconds > 120; });
+            // every pilot has a standing box, so the boxes count the pilots; misread names don't change that count
+            int boxes = 0; foreach (string c in cols) if (Boxes.IsThreat(c) || Boxes.IsSafe(c)) boxes++;
             for (int i = 0; i < keys.Count; i++)
                 if (!usedN[i]) {
-                    Pilot p = new Pilot { Name = raw[i], Key = keys[i], LastSeen = now, Hits = 1 };
+                    Pilot p = new Pilot { Name = raw[i], Key = keys[i], LastSeen = now, Hits = 1, BoxesBefore = boxesBefore };
                     See(p, cols[i]); pilots.Add(p);
                 }
 
@@ -402,8 +429,22 @@ namespace LocalWatch {
                 if (!p.Confirmed || p.Settled) continue;
                 // No box or an unclear one stays undecided, in case the box is drawn late.
                 if (p.SafeHits >= ConfirmScans) { p.Settled = true; continue; }
-                if (p.ThreatHits < ConfirmScans) continue;
+                // grey is the color a misread box most often gets, so a neutral has to be seen one time more
+                if (p.ThreatHits < (p.Color == "grey" ? ConfirmScans + 1 : ConfirmScans)) continue;
                 p.Settled = true;
+                // A new name with no new box is someone already here, read differently: a pilot with the same color box
+                // dropped off the list at the same time. A real arrival adds a box (or comes with a different color).
+                Pilot same = null;
+                if (p.BoxesBefore >= 0 && boxes <= p.BoxesBefore)
+                    foreach (Pilot q in pilots) if (q != p && q.Confirmed && q.Color == p.Color && (now - q.LastSeen).TotalSeconds > 0.5) { same = q; break; }
+                // or a name very like one that is missing from the list right now, or was in Local in the last 2 minutes,
+                // with the same color
+                if (same == null) {
+                    List<Pilot> like = new List<Pilot>(gone);
+                    foreach (Pilot q in pilots) if (q != p && q.Confirmed && (now - q.LastSeen).TotalSeconds > 0.5) like.Add(q);
+                    foreach (Pilot g in like) if (g.Color == p.Color && g.Key != "?" && p.Key != "?" && Names.Distance(g.Key, p.Key) <= Math.Max(2, Math.Min(g.Key.Length, p.Key.Length) / 3)) { same = g; break; }
+                }
+                if (same != null) { Misreads.Add(p.Name + " (taken for " + same.Name + ")"); same.LastSeen = DateTime.MinValue; continue; }
                 bool skip = false;
                 foreach (string f in Ignore) {
                     string k = Names.Key(f);
@@ -411,6 +452,11 @@ namespace LocalWatch {
                 }
                 if (!skip) arrived.Add(p);
             }
+            // "before" is the most boxes seen in the last 10 seconds, so a row that drops out for a moment and comes
+            // back isn't taken for a new box
+            boxCounts.Add(new KeyValuePair<DateTime, int>(now, boxes));
+            boxCounts.RemoveAll(delegate(KeyValuePair<DateTime, int> b) { return (now - b.Key).TotalSeconds > 10; });
+            boxesBefore = 0; foreach (KeyValuePair<DateTime, int> b in boxCounts) boxesBefore = Math.Max(boxesBefore, b.Value);
             return arrived.ToArray();
         }
         static void See(Pilot p, string color) {
@@ -661,6 +707,8 @@ function Read-PilotList([System.Drawing.Bitmap]$Image) {
                 if ($null -eq $best -or $score -gt $best.Score) { $best = [pscustomobject]@{ Score = $score; Left = $col; Size = $size; Colors = $found } }
         }
         if ($best) {
+            # measure the boxes again for the column that was picked, so the typical box size is that column's
+            $best.Colors = [LocalWatch.Boxes]::ClassifyAll($Image, $best.Left, [double[]]@($rows | ForEach-Object { $_.Mid }), $best.Size)
             $room = $best.Left -ge 1.3 * $textH; $list = @()
             for ($i = 0; $i -lt $rows.Count; $i++) {
                 # Drop whatever was read inside the box itself.
