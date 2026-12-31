@@ -97,7 +97,7 @@ function show() { if (!win) return; if (win.isMinimized()) win.restore(); win.sh
 let launcher = null;
 const boxWins = new Map(); // box id -> its window
 const BOX_SIZE = { specPanel: [560, 420], mapPanel: [760, 820], sysPanel: [900, 600], intelPanel: [620, 700], watchPanel: [900, 420], scanPanel: [900, 760], hostilePanel: [760, 520],
-  lootPanel: [560, 680], jabberPanel: [760, 640], timerPanel: [640, 560], routePanel: [560, 640], notifPanel: [640, 640], killPanel: [700, 720], settings: [980, 820], about: [760, 820] };
+  lootPanel: [560, 680], skillPanel: [680, 760], jabberPanel: [760, 640], timerPanel: [640, 560], routePanel: [560, 640], notifPanel: [640, 640], killPanel: [700, 720], settings: [980, 820], about: [760, 820] };
 function createLauncher(quiet) {
   const size = prefs.launcherSize || 340, p = prefs.launcherPos;
   const onScreen = p && screen.getAllDisplays().some(d => p.x >= d.workArea.x - 100 && p.y >= d.workArea.y - 100 && p.x < d.workArea.x + d.workArea.width && p.y < d.workArea.y + d.workArea.height);

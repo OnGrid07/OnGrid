@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  OnGrid (formerly Local Intel), version 3.04
+  OnGrid (formerly Local Intel), version 3.05
   MAINTAINERS: with every change, bump APP_VERSION in the script and update the About window
   (#about: the instructions and the version history) so it describes the page as it now is.
 -->
@@ -365,6 +365,33 @@ html.wco #boxHost { top: calc(env(titlebar-area-height, 32px) + 8px); }
 .jabsend textarea { flex: 1; font: 13px var(--body); background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; resize: none; }
 /* loot tracker */
 /* one column in a narrow window; in a wider one, the session, the pilots and earnings, and past sessions sit side by side */
+.skpick, .skbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+.skpick select { flex: 1 1 140px; min-width: 0; }
+.skpick select, .skbar input { font: 13px var(--body); background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; }
+.skpick .mini, .skbar .mini { font-size: 12px; padding: 4px 10px; margin: 0; }
+.skbar .mini.on { background: var(--accent); color: var(--bg); }
+.skbar #skShow { display: flex; flex-wrap: wrap; gap: 4px; } .skbar input { flex: 1 1 120px; min-width: 0; }
+.sksum { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0 8px; } .sksum:empty { display: none; }
+.sksum div { background: var(--bg); border: 1px solid var(--line); border-top: 2px solid var(--ska); border-radius: 6px; padding: 6px 10px; min-width: 0; }
+.sksum div + div { border-top-color: var(--skb); }
+.sksum b { display: block; font: 600 20px var(--display); } .sksum span { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.sksum span.who { color: var(--fg); font-weight: 600; white-space: nowrap; }
+#skillPanel { --ska: var(--accent); --skb: var(--warm); }
+.sklist { flex: 1 1 auto !important; min-height: 0; overflow: auto; font-size: 13px; }
+.skrow { display: grid; grid-template-columns: minmax(0, 1fr) 84px 84px 74px; align-items: center; gap: 8px; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.skrow > :nth-child(n+2) { text-align: right; font: 12px var(--mono); white-space: nowrap; }
+.skhead { position: sticky; top: 0; z-index: 1; background: var(--panel); color: var(--muted); font-size: 12px; }
+.skhead > span { overflow: hidden; text-overflow: ellipsis; } .skhead > :nth-child(2) { color: var(--ska); } .skhead > :nth-child(3) { color: var(--skb); }
+.sklist summary { cursor: pointer; list-style: none; } .sklist summary::-webkit-details-marker { display: none; }
+.sklist summary .t { font: 600 13px var(--display); } .sklist summary .t::before { content: "▸"; display: inline-block; width: 1.1em; color: var(--muted); }
+.sklist details[open] summary .t::before { content: "▾"; }
+.sklist summary .t small { font: 11px var(--mono); color: var(--muted); margin-left: 6px; }
+.sklist summary:hover { background: var(--bg); }
+.sklist details .skrow:not(summary) > :first-child { padding-left: 1.1em; } .sklist .same { color: var(--muted); }
+.skp { display: inline-flex; gap: 2px; vertical-align: middle; } .skp i { width: 9px; height: 9px; border: 1px solid var(--muted); box-sizing: border-box; opacity: .45; }
+.skp i.on { background: var(--c); border-color: var(--c); opacity: 1; } .skp i.cap { border-color: var(--c); opacity: 1; }
+.sklist .a { --c: var(--ska); } .sklist .b { --c: var(--skb); }
+.sklist .up { color: var(--ska); } .sklist .dn { color: var(--skb); }
 .lootbody { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); align-items: start; gap: 8px 18px; }
 .lootcol { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .lootsum { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
@@ -731,6 +758,26 @@ footer { font: 11px var(--mono); color: var(--muted); }
     <div class="specials specstack" id="specBody"></div>
   </section>
 
+  <!-- Skill comparison: two logged-in characters side by side, by EVE's skill sections (its own window: ?box=skillPanel) -->
+  <section class="panel" id="skillPanel" data-title="Compare skills" hidden>
+    <h2>Compare skills</h2>
+    <div class="skpick">
+      <select id="skA" aria-label="First character"></select>
+      <button type="button" class="mini" id="skSwap" title="Swap the two characters" aria-label="Swap the two characters">⇄</button>
+      <select id="skB" aria-label="Second character"></select>
+      <button type="button" class="mini" id="skLogin" title="EVE's login page opens; pick the character there">Log in a character</button>
+      <button type="button" class="mini" id="skReload" title="Read both characters' skills again">Refresh</button>
+    </div>
+    <div class="note" id="skNote" role="status"></div>
+    <div class="sksum" id="skSum"></div>
+    <div class="skbar" id="skBar" hidden>
+      <span id="skShow" role="group" aria-label="Which skills to show"></span>
+      <input type="search" id="skFind" placeholder="Find a skill" aria-label="Find a skill" autocomplete="off" spellcheck="false">
+      <button type="button" class="mini" id="skOpen">Open all</button>
+    </div>
+    <div class="sklist" id="skList"></div>
+  </section>
+
   <!-- Loot tracker: bounties (from EVE's game logs) and pasted loot, with ISK per hour (Windows app's launcher ring only) -->
   <section class="panel" id="lootPanel" data-title="Loot tracker" hidden>
     <h2>Loot tracker</h2>
@@ -871,7 +918,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
         <div class="note">Lets the page read your characters' notifications: structure attacks and timers, fuel, sov, wars. Read-only. Your login stays in this browser.</div>
         <label>Client ID <input type="text" id="ssoClient" placeholder="From developers.eveonline.com" autocomplete="off" spellcheck="false"></label>
         <div class="note">Callback URL for your app: <code id="ssoCb"></code> <button type="button" id="ssoCopy">Copy</button></div>
-        <div><button type="button" id="ssoLogin">Log in with EVE</button></div>
+        <div><button type="button" id="ssoLogin">Log in with EVE</button> <button type="button" id="skGo" hidden>Compare skills</button></div>
         <div class="charlist" id="ssoChars"></div>
         <label><input type="checkbox" id="stdEsi"> Use my EVE contacts (personal, corp, alliance) as standings</label>
         <div class="note" id="stdNote"></div>
@@ -977,7 +1024,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 <dialog class="about" id="about" aria-labelledby="aboutTitle">
   <div class="abouthead">
     <h2 id="aboutTitle">OnGrid</h2>
-    <span class="ver" id="aboutVer">Version 3.04</span>
+    <span class="ver" id="aboutVer">Version 3.05</span>
     <button type="button" id="aboutClose">Close</button>
   </div>
   <div class="aboutbody">
@@ -1113,6 +1160,16 @@ footer { font: 11px var(--mono); color: var(--muted); }
       <li><b>Jump fatigue</b> shows as FATIGUE with the time left next to your location, checked every 5 minutes and after each jump.</li>
     </ul>
 
+    <h3>Compare skills</h3>
+    <p>Shows two of your characters side by side, grouped into the same skill sections as EVE's skill window. In the Windows app (1.9.7 and later) it's the two-bars symbol on the ring; on the website, press <b>Compare skills</b> under EVE login in Alerts and settings.</p>
+    <ul>
+      <li>Press <b>Log in a character</b> once for each character, even one that's already logged in to OnGrid: reading skills is a new permission. You only do this once.</li>
+      <li>Each section shows both characters' skill points and how many skills differ. Click a section to see its skills. The five squares are the trained level; outlined squares are trained but not usable on an Alpha clone. A dash means the character doesn't have the skill.</li>
+      <li><b>SP gap</b> is the first character's skill points minus the second's.</li>
+      <li>Choose <b>Differences</b>, one character's higher skills, or <b>All</b>, and type in <b>Find a skill</b> to search. Skills neither character has aren't listed.</li>
+      <li>Skills are read from EVE when the box opens and when you press <b>Refresh</b>. They're never saved or sent anywhere.</li>
+    </ul>
+
     <h3>Gate map</h3>
     <ul>
       <li>Systems are laid out like EVE's own star map seen from above: each one where it is in space, so what's north, south, east or west matches the game. Busy clusters are opened out a little so names don't overlap, but every system keeps its place relative to its neighbours. Region names are written faintly over their systems. Lines are stargates. To get the older layout, with systems in rings by jumps from the centre, choose <b>Map layout: Rings by jumps</b> in Alerts and settings.</li>
@@ -1196,6 +1253,7 @@ footer { font: 11px var(--mono); color: var(--muted); }
 
     <h3>Version history</h3>
     <ul class="hist">
+      <li><b>3.05</b> Windows app 1.9.7: new <b>Compare skills</b> box. It puts two of your characters side by side in EVE's own skill sections, with the level and skill point differences. Log each character in from that box once to allow it.</li>
       <li><b>3.04</b> Windows app 1.9.6: Local Watch no longer warns that "one box color is unclear" because of your own name. You have no standing box, and your row now counts as yours whether it reads as no box or as unclear. It only warns when another pilot has no clear box.</li>
       <li><b>3.03</b> Windows app 1.9.5: Local Watch no longer takes things in space behind a see-through Local window for a neutral. It only looks for standing boxes inside the list itself, not in the empty space below the last pilot.</li>
       <li><b>3.02</b> Windows app 1.9.4: far fewer false neutral alerts from Local Watch. It counts the colored standing boxes instead of trusting the names it reads, so a pilot whose name is misread isn't taken for a new one; boxes that aren't in line with the others, aren't their size or are too dark are ignored; and a neutral has to be seen one time more before it alerts.</li>
@@ -1375,7 +1433,7 @@ const cache = {
    draws just its own box, and a hidden window (the app's full page while it's in the tray, a background tab) draws
    nothing; everything is drawn once it shows again. Alerts, intel and the overlays don't depend on drawing. */
 const BOXID = new URLSearchParams(location.search).get("box");
-const NO_MAP = ["about", "lootPanel", "jabberPanel", "notifPanel", "settings"].includes(BOXID); // these windows never need the map or kills
+const NO_MAP = ["about", "lootPanel", "skillPanel", "jabberPanel", "notifPanel", "settings"].includes(BOXID); // these windows never need the map or kills
 let winShown = true, mapDirty = true;
 const dirtyBoxes = new Set();
 function want(id) { if (winShown && !document.hidden && (!BOXID || BOXID === id)) return true; dirtyBoxes.add(id); return false; }
@@ -2305,7 +2363,7 @@ if (navigator.windowControlsOverlay?.visible) {
    from Alerts and settings (so they stay one set of settings) and put back when the box closes. */
 const BOX_SETTINGS = { specPanel: ["Map", "Alerts"], mapPanel: ["Map", "Jump bridges"], sysPanel: ["Map"], intelPanel: ["Alerts", "Characters in Intel and location", "Phone relay"],
   watchPanel: ["Alerts"], scanPanel: ["Standings"], hostilePanel: ["Standings", "Alerts"], timerPanel: ["Alerts"], routePanel: ["Jump bridges"],
-  notifPanel: ["EVE login"], killPanel: ["Map", "Standings"], lootPanel: ["Overlays over the game"], jabberPanel: ["Alerts"] };
+  notifPanel: ["EVE login"], killPanel: ["Map", "Standings"], lootPanel: ["Overlays over the game"], skillPanel: ["EVE login"], jabberPanel: ["Alerts"] };
 const borrowed = [];
 function closeBoxSettings() {
   for (const { el, mark } of borrowed.splice(0)) mark.replaceWith(el);
@@ -3738,7 +3796,7 @@ function killStruct(k) { const g = groupInfo[typeGroup[k.ship]]; return g && [65
 $("#sovLegend").hidden = !cfg.showSov;
 
 /* ---------- watched systems (anywhere, on or off the map) ---------- */
-const APP_VERSION = "3.04";
+const APP_VERSION = "3.05";
 // a window left open (an app box window, a pinned tab) would keep running an old copy of the page after an update:
 // every 10 minutes, look at the live page's version; if it's newer, reload while the window isn't being looked at,
 // or show a small bar with a Reload button
@@ -3865,6 +3923,112 @@ $("#watchGrid").addEventListener("click", e => {
   if (u) { cfg.watch = watchNames().filter(n => n.toLowerCase() !== u.dataset.unwatch.toLowerCase()).join(", "); saveCfg(); loadWatch(); }
 });
 
+/* ---------- Compare skills: two logged-in characters, by EVE's skill sections (?box=skillPanel) ----------
+   Skills are kept in memory only: never in storage, backups, share links or the phone relay. */
+// Asked for only from this box. EVE refuses the whole login if the app's registration lacks a permission, so it isn't in SCOPES.
+const SKILL_SCOPE = "esi-skills.read_skills.v1";
+const canSkills = c => !!c && scopesOf(c).includes(SKILL_SCOPE);
+const sk = { data: new Map(), tree: null, show: "diff", find: "", open: new Set(), gen: 0 };
+const skNote = (m, err) => { const n = $("#skNote"); n.textContent = m; n.className = "note" + (err ? " err" : ""); };
+// the sections and skill names, kept for a week: CCP rarely adds skills
+async function skillTree(need) {
+  const old = sk.tree || cache.get("skillTree"), has = old && new Set(old.groups.flatMap(g => g.ids));
+  if (old && Date.now() - old.t < (need.every(id => has.has(id)) ? 7 * 864e5 : 36e5)) return sk.tree = old;
+  try {
+    const cat = await getJSON(`${ESI}/universe/categories/16/?${DS}`), groups = [];
+    await pool(cat.groups, 6, async id => { const g = await getJSON(`${ESI}/universe/groups/${id}/?${DS}`); if (g.published) groups.push({ name: g.name, ids: g.types }); });
+    groups.sort((a, b) => a.name.localeCompare(b.name));
+    const ids = [...new Set([...groups.flatMap(g => g.ids), ...need])];
+    await resolveNames(ids);
+    const tree = { t: Date.now(), groups, names: Object.fromEntries(ids.filter(id => state.names.has(id)).map(id => [id, state.names.get(id)])) };
+    if (ids.every(id => tree.names[id])) cache.set("skillTree", tree);
+    return sk.tree = tree;
+  } catch (e) { if (old) return sk.tree = old; throw e; }
+}
+function skPicked() {
+  const p = cache.get("skillPick") || {}, a = chars.find(c => c.id === p.a) || chars.find(c => c.id !== p.b), b = chars.find(c => c.id === p.b && c !== a) || chars.find(c => c !== a);
+  return [a, b];
+}
+async function loadSkills(force) {
+  if (BOXID !== "skillPanel") return;
+  const gen = ++sk.gen, two = skPicked();
+  renderSkills();
+  if (two.some(c => !c)) return skNote(chars.length ? "Log in a second character to compare." : "Log in both characters you want to compare. EVE asks you to pick the character each time.");
+  const no = two.filter(c => !canSkills(c));
+  if (no.length) return skNote(`${no.map(c => c.name).join(" and ")} hasn't allowed OnGrid to read skills yet. Press Log in a character and pick ${no[0].name}.`, true);
+  skNote("Reading skills…");
+  const errs = [];
+  await Promise.all(two.map(async c => {
+    const had = sk.data.get(c.id);
+    if (had && !force && Date.now() - had.t < 120e3) return; // CCP updates skills every 2 minutes
+    try {
+      const r = await esiCall(c, "GET", `/characters/${c.id}/skills/`);
+      sk.data.set(c.id, { t: Date.now(), total: r.total_sp || 0, free: r.unallocated_sp || 0, skills: new Map(r.skills.map(x => [x.skill_id, { lv: x.trained_skill_level, act: x.active_skill_level, sp: x.skillpoints_in_skill }])) });
+    } catch (e) { sk.data.delete(c.id); errs.push(`Couldn't read ${c.name}'s skills: ${e.message}`); }
+  }));
+  if (gen !== sk.gen) return; // another pair was picked meanwhile
+  if (errs.length) { renderSkills(); return skNote(errs.join(". ") + ". Press Refresh to try again.", true); }
+  try { await skillTree(two.flatMap(c => [...sk.data.get(c.id).skills.keys()])); }
+  catch (e) { if (gen === sk.gen) skNote("Couldn't read EVE's skill list: " + e.message + ". Press Refresh to try again.", true); return; }
+  if (gen !== sk.gen) return;
+  skNote("Read at " + new Date(Math.min(...two.map(c => sk.data.get(c.id).t))).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ". A finished skill can show late until that character logs in to EVE.");
+  renderSkills();
+}
+const skSp = v => v >= 1e6 ? (v / 1e6).toFixed(1) + "m" : v >= 1e3 ? Math.round(v / 1e3) + "k" : String(Math.round(v));
+const skDiff = d => d ? `<span class="${d > 0 ? "up" : "dn"}">${d > 0 ? "+" : "−"}${skSp(Math.abs(d))}</span>` : `<span class="same">=</span>`;
+// five squares like the game's: filled = usable, outlined = trained but not usable on an Alpha clone
+function skPips(x, cls, who) {
+  if (!x) return `<span class="same" title="${esc(who)}: not injected">–</span>`;
+  const t = `${who}: level ${x.lv}${x.act < x.lv ? `, only ${x.act} usable now (Alpha clone)` : ""}, ${iskFull(x.sp)} SP`;
+  return `<span title="${esc(t)}" aria-label="${esc(t)}" role="img"><span class="skp ${cls}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= x.act ? "on" : i <= x.lv ? "cap" : ""}"></i>`).join("")}</span> ${x.lv}</span>`;
+}
+function skCompare(A, B, tree) { // sections with only the skills at least one of the two has
+  const seen = new Set(), mk = (name, ids) => ({ name, rows: ids.filter(id => !seen.has(id) && (A.skills.has(id) || B.skills.has(id))).map(id => {
+    seen.add(id); const a = A.skills.get(id), b = B.skills.get(id);
+    return { id, name: tree.names[id] || "Skill " + id, a, b, d: (a?.lv || 0) - (b?.lv || 0), sp: (a?.sp || 0) - (b?.sp || 0) };
+  }).sort((x, y) => x.name.localeCompare(y.name)) });
+  const out = tree.groups.map(g => mk(g.name, g.ids));
+  out.push(mk("Other", [...new Set([...A.skills.keys(), ...B.skills.keys()])]));
+  return out.filter(g => g.rows.length);
+}
+function renderSkills() {
+  if (BOXID !== "skillPanel") return;
+  const [a, b] = skPicked(), A = a && sk.data.get(a.id), B = b && sk.data.get(b.id);
+  const opts = me => (me ? "" : `<option value="">No character</option>`) + chars.map(c => `<option value="${c.id}"${c === me ? " selected" : ""}>${esc(c.name)}${canSkills(c) ? "" : " (skills not allowed yet)"}</option>`).join("");
+  $("#skA").innerHTML = opts(a); $("#skB").innerHTML = opts(b);
+  const ok = !!(A && B && sk.tree && canSkills(a) && canSkills(b));
+  $("#skBar").hidden = !ok;
+  if (!ok) { $("#skSum").innerHTML = $("#skList").innerHTML = ""; return; }
+  const all = skCompare(A, B, sk.tree), rows = all.flatMap(g => g.rows), ahead = rows.filter(r => r.d > 0).length, behind = rows.filter(r => r.d < 0).length;
+  const card = (c, D, n) => `<div><span class="who">${esc(c.name)}</span><b>${skSp(D.total)} SP</b><span>${[...D.skills.values()].filter(x => x.lv > 0).length} skills trained, ${[...D.skills.values()].filter(x => x.lv === 5).length} at level 5</span><span>Higher in ${n} skill${n === 1 ? "" : "s"}${D.free ? `, ${skSp(D.free)} SP unallocated` : ""}</span></div>`;
+  $("#skSum").innerHTML = card(a, A, ahead) + card(b, B, behind);
+  $("#skShow").innerHTML = [["diff", `Differences (${ahead + behind})`], ["a", `${a.name} higher`], ["b", `${b.name} higher`], ["all", "All"]].map(([k, t]) => `<button type="button" class="mini${sk.show === k ? " on" : ""}" data-show="${k}" aria-pressed="${sk.show === k}">${esc(t)}</button>`).join("");
+  const f = sk.find.trim().toLowerCase(), pass = r => (sk.show === "all" || (sk.show === "a" ? r.d > 0 : sk.show === "b" ? r.d < 0 : r.d !== 0)) && (!f || r.name.toLowerCase().includes(f));
+  const sum = (g, k) => g.rows.reduce((t, r) => t + (r[k]?.sp || 0), 0);
+  const secs = all.map(g => ({ g, rows: g.rows.filter(pass) })).filter(x => x.rows.length);
+  $("#skList").innerHTML = secs.length ? `<div class="skrow skhead"><span>Section</span><span title="${esc(a.name)}">${esc(a.name)}</span><span title="${esc(b.name)}">${esc(b.name)}</span><span title="Skill points: + means ${esc(a.name)} has more, − means ${esc(b.name)} has more">SP gap</span></div>` + secs.map(({ g, rows }) => {
+    const n = g.rows.filter(r => r.d).length;
+    return `<details data-sec="${esc(g.name)}"${f || sk.open.has(g.name) ? " open" : ""}><summary class="skrow"><span class="t">${esc(g.name)}<small>${n ? n + " different" : "same levels"}</small></span><span>${skSp(sum(g, "a"))}</span><span>${skSp(sum(g, "b"))}</span>${skDiff(sum(g, "a") - sum(g, "b"))}</summary>${rows.map(r => `<div class="skrow${r.d ? "" : " same"}"><span>${esc(r.name)}</span>${skPips(r.a, "a", a.name)}${skPips(r.b, "b", b.name)}${skDiff(r.sp)}</div>`).join("")}</details>`;
+  }).join("") : `<div class="empty">${!f && !(ahead + behind) ? "These two characters have exactly the same skill levels. Press All to see them." : "No skills match."}</div>`;
+  skOpenLabel();
+}
+const skSecs = () => [...document.querySelectorAll("#skList details")];
+function skOpenLabel() { const d = skSecs(); $("#skOpen").textContent = d.length && d.every(x => x.open) ? "Close all" : "Open all"; }
+for (const [me, other] of [["a", "b"], ["b", "a"]]) $("#sk" + me.toUpperCase()).addEventListener("change", e => {
+  const [a, b] = skPicked(), was = { a: a?.id, b: b?.id }, id = +e.target.value;
+  cache.set("skillPick", { [me]: id, [other]: was[other] === id ? was[me] : was[other] }); // picking the other one's character swaps them
+  loadSkills();
+});
+$("#skSwap").addEventListener("click", () => { const [a, b] = skPicked(); if (a && b) { cache.set("skillPick", { a: b.id, b: a.id }); sk.show = { a: "b", b: "a" }[sk.show] || sk.show; loadSkills(); } });
+$("#skLogin").addEventListener("click", () => ssoLogin(null, true));
+$("#skReload").addEventListener("click", () => loadSkills(true));
+$("#skShow").addEventListener("click", e => { const x = e.target.closest("[data-show]"); if (x) { sk.show = x.dataset.show; renderSkills(); } });
+$("#skFind").addEventListener("input", e => { sk.find = e.target.value; renderSkills(); });
+$("#skOpen").addEventListener("click", () => { const d = skSecs(), on = !d.every(x => x.open); d.forEach(x => { x.open = on; on ? sk.open.add(x.dataset.sec) : sk.open.delete(x.dataset.sec); }); skOpenLabel(); });
+$("#skList").addEventListener("click", e => { const s = e.target.closest("summary"); if (!s) return; const d = s.parentElement; d.open ? sk.open.delete(d.dataset.sec) : sk.open.add(d.dataset.sec); setTimeout(skOpenLabel, 0); }); // the click comes before it opens or closes
+if (!window.ongridApp) $("#skGo").hidden = false; // in the Windows app it's a symbol on the ring
+$("#skGo").addEventListener("click", () => window.open(callbackUrl() + "?box=skillPanel", "_blank"));
+
 /* ---------- About window ---------- */
 $("#aboutVer").textContent = `Version ${APP_VERSION}`;
 $("#aboutBtn").addEventListener("click", () => { const d = $("#about"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); });
@@ -3896,10 +4060,11 @@ function jwtPayload(t) {
   p += "=".repeat((4 - p.length % 4) % 4);
   return JSON.parse(decodeURIComponent(escape(atob(p))));
 }
-function ssoMsg(msg, err) { const n = $("#ssoNote"); n.textContent = msg; n.className = "note" + (err ? " err" : ""); }
+function ssoMsg(msg, err) { const n = $("#ssoNote"); n.textContent = msg; n.className = "note" + (err ? " err" : ""); if (err && BOXID === "skillPanel") skNote(msg, true); }
 const fmtEve = ms => new Date(ms).toISOString().slice(0, 16).replace("T", " ") + " EVE";
 
-async function ssoLogin() {
+async function ssoLogin(ev, skills) { // skills: also ask to read skills (Compare skills)
+  const scope = skills || chars.some(canSkills) ? SCOPES + " " + SKILL_SCOPE : SCOPES; // once allowed, later logins keep it
   if (!validClient(cfg.ssoClient) && callbackUrl() === HOME_URL) { cfg.ssoClient = HOME_CLIENT; $("#ssoClient").value = HOME_CLIENT; saveCfg(); }
   const cid = (cfg.ssoClient || "").trim();
   if (!cid) return ssoMsg("Paste your app's Client ID first. The About window explains how to get one.", true);
@@ -3912,7 +4077,7 @@ async function ssoLogin() {
   ls.set("ssoPending", JSON.stringify({ verifier, state: st }));
   try { sessionStorage.setItem("ssoReturn", location.search.match(/[?&]box=[^&]*/)?.[0].slice(1) || ""); } catch {} // a box window comes back as that box
   const u = new URL(SSO + "/authorize");
-  u.search = new URLSearchParams({ response_type: "code", redirect_uri: callbackUrl(), client_id: cid, scope: SCOPES, code_challenge: challenge, code_challenge_method: "S256", state: st }).toString();
+  u.search = new URLSearchParams({ response_type: "code", redirect_uri: callbackUrl(), client_id: cid, scope, code_challenge: challenge, code_challenge_method: "S256", state: st }).toString();
   location.assign(u.toString());
 }
 async function tokenRequest(params) {
@@ -3975,10 +4140,11 @@ async function accessFor(c) {
 addEventListener("storage", e => {
   if (e.key !== "chars") return;
   let all = []; try { all = JSON.parse(e.newValue || "[]") || []; } catch {}
-  const before = chars.map(c => c.id).join();
+  const before = chars.map(c => c.id).join(), beforeSk = chars.map(c => c.id + ":" + canSkills(c)).join();
   chars = all.map(x => Object.assign(chars.find(c => c.id === x.id) || {}, x));
   chars.forEach(c => state.names.set(c.id, c.name));
   if (chars.map(c => c.id).join() !== before) { renderChars(); loadNotifs(); pollLocation(); loadContacts(); }
+  if (chars.map(c => c.id + ":" + canSkills(c)).join() !== beforeSk) loadSkills();
 });
 function scopesOf(c) { try { const sc = jwtPayload(c.access).scp; return Array.isArray(sc) ? sc : sc ? [sc] : []; } catch { return []; } }
 const hasLoc = c => LOC_SCOPES.every(x => scopesOf(c).includes(x));
@@ -4149,7 +4315,7 @@ $("#ssoChars").addEventListener("click", e => {
   if (e.target.closest("[data-relogin]")) ssoLogin(); // logging in again replaces the character with the extra permission
 });
 if (location.protocol === "file:") ssoMsg("To log in, the page must be on a web address (GitHub Pages or http://localhost). The About window explains how.");
-renderChars(); renderNotifs();
+renderChars(); renderNotifs(); loadSkills();
 ssoCallback().then(loadNotifs);
 if (!NO_MAP) setInterval(pollLocation, 10e3);
 setInterval(loadNotifs, 5 * 60e3);
